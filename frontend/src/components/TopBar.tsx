@@ -15,7 +15,7 @@ function useElapsed(startedAt: number | null) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const button = 'flex h-8 items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium transition active:scale-95'
+const round = 'flex items-center justify-center rounded-full transition active:scale-95'
 
 export function TopBar({
   status,
@@ -32,35 +32,35 @@ export function TopBar({
   const busy = status !== 'idle'
 
   return (
-    <header className="flex items-center gap-2.5 border-b border-white/10 px-3 py-2">
-      <div className="flex size-8 items-center justify-center rounded-lg bg-white/10">
-        <Icon name="wave" className="size-4" />
+    <header className="flex shrink-0 items-center gap-3 px-1">
+      <div className="flex size-10 items-center justify-center rounded-2xl bg-ink text-white shadow-soft">
+        <Icon name="wave" />
       </div>
-      <div className="mr-auto flex items-baseline gap-2">
-        <span className="text-sm font-medium">Recruiter Assistant</span>
-        <span className="flex items-center gap-1.5 font-mono text-xs text-zinc-400 tabular-nums">
-          {status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-red-500" />}
-          {status === 'live' ? elapsed : status === 'connecting' ? 'connecting…' : 'ready'}
-        </span>
+      <div className="mr-auto leading-tight">
+        <div className="text-xs text-mute">Recruiter Assistant</div>
+        <div className="flex items-center gap-1.5 text-[15px] font-medium tabular-nums">
+          {status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-c" />}
+          {status === 'live' ? `Live · ${elapsed}` : status === 'connecting' ? 'Connecting…' : 'Ready'}
+        </div>
       </div>
 
       {busy ? (
-        <button onClick={onStop} className={`${button} bg-red-500/15 px-3 text-red-400 hover:bg-red-500/25`}>
-          <Icon name="stop" className="size-3" /> Stop
+        <button onClick={onStop} className={`${round} h-10 gap-2 bg-white/80 px-4 text-sm font-medium text-c shadow-soft hover:bg-white`}>
+          <Icon name="stop" className="size-3.5" /> Stop
         </button>
       ) : (
         <>
           <button
             onClick={() => onStart('mic')}
             title="Mic only (transcribe just your microphone)"
-            className={`${button} w-8 bg-white/10 text-zinc-200 hover:bg-white/15`}
+            className={`${round} size-10 bg-white/80 text-ink shadow-soft hover:bg-white`}
           >
-            <Icon name="mic" className="size-4" />
+            <Icon name="mic" />
           </button>
           <button
             onClick={() => onStart('meeting')}
             title="Share the Teams tab or screen with audio, plus your mic"
-            className={`${button} bg-white px-3 text-ink hover:bg-zinc-200`}
+            className={`${round} h-10 bg-ink px-4 text-sm font-medium text-white shadow-soft hover:bg-ink/85`}
           >
             Start meeting
           </button>

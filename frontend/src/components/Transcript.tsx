@@ -3,12 +3,12 @@ import { useFollowScroll } from '../lib/useFollowScroll'
 import type { Line, Speaker } from '../lib/types'
 import { Icon } from './icons'
 
-// Compact, chat-style lines: coloured name, then the words.
+// Compact, chat-style line: coloured name, then the words.
 function Row({ speaker, text, interim }: { speaker: Speaker; text: string; interim?: boolean }) {
   const client = speaker === 'Client'
   return (
-    <p className={`py-px ${client ? 'text-zinc-100' : 'text-zinc-400'} ${interim ? 'opacity-50' : ''}`}>
-      <span className={`mr-2 font-medium ${client ? 'text-sky-400' : 'text-zinc-500'}`}>{client ? 'Client' : 'Me'}</span>
+    <p className={`${client ? 'text-white' : 'text-white/55'} ${interim ? 'opacity-50' : ''}`}>
+      <span className={`mr-2 font-medium ${client ? 'text-sky-300' : 'text-violet-300/80'}`}>{speaker}</span>
       {text}
     </p>
   )
@@ -20,22 +20,20 @@ export function Transcript({ lines, interim }: { lines: Line[]; interim: Partial
   const empty = lines.length === 0 && !interim.Me && !interim.Client
 
   return (
-    <section className="flex flex-col">
-      <button
-        onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 px-3 pt-2 pb-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase hover:text-zinc-300"
-      >
-        Transcript
-        {lines.length > 0 && <span className="rounded bg-white/10 px-1.5 font-mono text-zinc-300 normal-case">{lines.length}</span>}
-        <Icon name="chevron" className={`ml-auto size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+    <section className={`flex shrink-0 flex-col rounded-[24px] bg-ink shadow-soft ${open ? 'h-[22%] min-h-28' : ''}`}>
+      <button onClick={() => setOpen(!open)} className="flex items-center gap-2 px-4 pt-2.5 pb-1.5 text-left">
+        <span className="text-sm text-white/50">
+          Transcript{lines.length > 0 && <span className="text-white/80">: {lines.length} lines</span>}
+        </span>
+        <Icon name="chevron" className={`ml-auto size-4 text-white/50 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div
           ref={ref}
           onScroll={onScroll}
-          className="h-[22dvh] min-h-24 overflow-y-auto px-3 pb-2 font-mono text-xs leading-[1.6] [mask-image:linear-gradient(to_bottom,transparent,black_10px)]"
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-2.5 font-mono text-xs leading-normal [mask-image:linear-gradient(to_bottom,transparent,black_10px)]"
         >
-          {empty && <p className="text-zinc-500">Waiting for the conversation…</p>}
+          {empty && <p className="text-white/40">The conversation will appear here.</p>}
           {lines.map((l, i) => (
             <Row key={i} {...l} />
           ))}
