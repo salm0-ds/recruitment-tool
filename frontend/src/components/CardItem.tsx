@@ -1,11 +1,12 @@
 import type { Card, CardKind } from '../lib/types'
 
-const KIND: Record<CardKind, { bar: string; label: string }> = {
-  question: { bar: 'bg-emerald-500', label: 'text-emerald-600 dark:text-emerald-400' },
-  fact: { bar: 'bg-sky-500', label: 'text-sky-600 dark:text-sky-400' },
-  concern: { bar: 'bg-rose-500', label: 'text-rose-600 dark:text-rose-400' },
-  tip: { bar: 'bg-amber-500', label: 'text-amber-600 dark:text-amber-400' },
-  research: { bar: 'bg-violet-500', label: 'text-violet-600 dark:text-violet-400' },
+// Apple system colours per card type
+const KIND: Record<CardKind, { dot: string; label: string }> = {
+  question: { dot: 'bg-ios-green', label: 'text-ios-green' },
+  fact: { dot: 'bg-ios-blue', label: 'text-ios-blue' },
+  concern: { dot: 'bg-ios-red', label: 'text-ios-red' },
+  tip: { dot: 'bg-ios-orange', label: 'text-ios-orange' },
+  research: { dot: 'bg-ios-purple', label: 'text-ios-purple' },
 }
 
 function hostname(url: string) {
@@ -19,24 +20,24 @@ function hostname(url: string) {
 function ResearchBody({ card }: { card: Card }) {
   const r = card.result
   if (!r) {
-    return <p className="text-zinc-500">{card.text}</p>
+    return <p className="text-ios-gray">{card.text}</p>
   }
   return (
     <>
       <p>
-        <span className="font-semibold">{r.title}</span> <span className="text-zinc-600 dark:text-zinc-300">{r.summary}</span>
+        <span className="font-semibold">{r.title}</span> {r.summary}
       </p>
       {r.facts.length > 0 && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-4 text-zinc-600 marker:text-zinc-300 dark:text-zinc-300 dark:marker:text-zinc-600">
+        <ul className="mt-1 list-disc space-y-0.5 pl-4 marker:text-ios-gray/50">
           {r.facts.map((f, i) => (
             <li key={i}>{f}</li>
           ))}
         </ul>
       )}
       {r.sources.length > 0 && (
-        <div className="mt-1 flex flex-wrap gap-x-3 text-[11px]">
+        <div className="mt-1.5 flex flex-wrap gap-x-3 text-[12px]">
           {r.sources.map((url) => (
-            <a key={url} href={url} target="_blank" rel="noopener" className="text-violet-600 hover:underline dark:text-violet-400">
+            <a key={url} href={url} target="_blank" rel="noopener" className="text-ios-blue hover:underline">
               {hostname(url)}
             </a>
           ))}
@@ -51,26 +52,28 @@ export function CardItem({ card, onPin }: { card: Card; onPin: (text: string) =>
   const searching = card.kind === 'research' && card.status === 'searching'
   const failed = card.status?.startsWith('failed')
   const label =
-    card.kind !== 'research' ? card.kind : searching ? 'researching' : failed ? 'research failed' : 'research'
+    card.kind !== 'research' ? card.kind : searching ? 'researching…' : failed ? 'research failed' : 'research'
   const pinText = card.result ? `${card.result.title}: ${card.result.summary}` : card.text
 
   return (
-    <article className="group flex animate-card-in gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-900">
-      <span className={`w-0.5 shrink-0 rounded-full ${style.bar} ${searching ? 'animate-pulse' : ''}`} />
-      <div className="min-w-0 flex-1 text-sm leading-snug">
-        <div className={`mb-0.5 text-[10px] font-bold tracking-wider uppercase ${failed ? 'text-rose-500' : style.label}`}>
+    <article className="group my-2 animate-card-in rounded-2xl bg-ios-fill px-3.5 py-2.5">
+      <div className="flex items-center gap-1.5">
+        <span className={`size-1.5 rounded-full ${failed ? 'bg-ios-red' : style.dot} ${searching ? 'animate-pulse' : ''}`} />
+        <span className={`text-[11px] font-semibold tracking-wide uppercase ${failed ? 'text-ios-red' : style.label}`}>
           {label}
-          {card.requested_by === 'recruiter' && <span className="ml-1 font-medium text-zinc-400 normal-case">· by you</span>}
-        </div>
+        </span>
+        {card.requested_by === 'recruiter' && <span className="text-[11px] text-ios-gray">· by you</span>}
+        <button
+          onClick={() => onPin(pinText)}
+          title="Pin"
+          className="ml-auto -my-1 -mr-1.5 rounded-full p-1.5 text-ios-gray opacity-40 transition group-hover:opacity-100 hover:bg-black/5 hover:text-black focus:opacity-100"
+        >
+          <PinIcon />
+        </button>
+      </div>
+      <div className="mt-0.5 text-[15px] leading-snug">
         {card.kind === 'research' ? <ResearchBody card={card} /> : <p>{card.text}</p>}
       </div>
-      <button
-        onClick={() => onPin(pinText)}
-        title="Pin"
-        className="self-start rounded-md p-1 text-zinc-400 opacity-30 transition-opacity group-hover:opacity-100 hover:bg-zinc-200 hover:text-zinc-700 focus:opacity-100 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-      >
-        <PinIcon />
-      </button>
     </article>
   )
 }

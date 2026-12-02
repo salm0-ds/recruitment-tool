@@ -3,7 +3,7 @@ import type { Line, Speaker } from '../lib/types'
 
 function Row({ speaker, text, interim }: { speaker: Speaker; text: string; interim?: boolean }) {
   // Client words stand out; my own lines are quieter.
-  const tone = speaker === 'Client' ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-400 dark:text-zinc-500'
+  const tone = speaker === 'Client' ? 'text-black' : 'text-ios-gray'
   return (
     <p className={`${tone} ${interim ? 'opacity-50' : ''}`}>
       <span className="mr-1.5 font-semibold">{speaker}</span>
@@ -19,11 +19,11 @@ export function Transcript({ lines, interim }: { lines: Line[]; interim: Partial
     <section
       ref={ref}
       onScroll={onScroll}
-      className="h-[25%] shrink-0 overflow-y-auto border-b border-zinc-200 px-4 py-3 text-[13px] leading-relaxed dark:border-zinc-800"
+      className="h-[22%] shrink-0 overflow-y-auto border-b border-ios-line px-4 py-2 text-[13px] leading-relaxed"
     >
-      <h2 className="mb-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Transcript</h2>
+      <h2 className="mb-0.5 text-[11px] font-semibold tracking-wide text-ios-gray uppercase">Transcript</h2>
       {lines.length === 0 && !interim.Me && !interim.Client && (
-        <p className="text-zinc-400">The conversation will appear here.</p>
+        <p className="text-ios-gray">The conversation will appear here.</p>
       )}
       {lines.map((l, i) => (
         <Row key={i} {...l} />

@@ -14,8 +14,7 @@ function useElapsed(startedAt: number | null) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const button =
-  'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none'
+const button = 'rounded-full px-3 py-1 text-[13px] font-medium transition active:scale-95 disabled:opacity-30 disabled:pointer-events-none'
 
 export function TopBar({
   status,
@@ -32,38 +31,34 @@ export function TopBar({
   const busy = status !== 'idle'
 
   return (
-    <header className="flex items-center gap-2 border-b border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
-      <span className="relative flex size-2">
-        {status === 'live' && <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />}
-        <span className={`relative inline-flex size-2 rounded-full ${status === 'live' ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'}`} />
-      </span>
-      <span className="mr-auto text-xs text-zinc-500 tabular-nums">
-        {status === 'live' ? `Live ${elapsed}` : status === 'connecting' ? 'Connecting…' : 'Idle'}
+    <header className="flex items-center gap-1.5 border-b border-ios-line bg-white/80 px-4 py-1.5 backdrop-blur-xl">
+      <span className={`size-2 rounded-full ${status === 'live' ? 'animate-pulse bg-ios-red' : 'bg-ios-line'}`} />
+      <span className="mr-auto text-[13px] text-ios-gray tabular-nums">
+        {status === 'live' ? elapsed : status === 'connecting' ? 'Connecting…' : 'Not recording'}
       </span>
 
-      <button
-        className={`${button} text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800`}
-        disabled={busy}
-        onClick={() => onStart('mic')}
-        title="Transcribe only your microphone"
-      >
-        Mic
-      </button>
-      <button
-        className={`${button} bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200`}
-        disabled={busy}
-        onClick={() => onStart('meeting')}
-        title="Share the Teams tab or screen with audio, plus your mic"
-      >
-        Start meeting
-      </button>
-      <button
-        className={`${button} text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950`}
-        disabled={!busy}
-        onClick={onStop}
-      >
-        Stop
-      </button>
+      {busy ? (
+        <button className={`${button} bg-ios-red/10 text-ios-red hover:bg-ios-red/15`} onClick={onStop}>
+          Stop
+        </button>
+      ) : (
+        <>
+          <button
+            className={`${button} text-ios-blue hover:bg-ios-blue/10`}
+            onClick={() => onStart('mic')}
+            title="Transcribe only your microphone"
+          >
+            Mic only
+          </button>
+          <button
+            className={`${button} bg-ios-blue text-white hover:bg-ios-blue/90`}
+            onClick={() => onStart('meeting')}
+            title="Share the Teams tab or screen with audio, plus your mic"
+          >
+            Start meeting
+          </button>
+        </>
+      )}
     </header>
   )
 }
