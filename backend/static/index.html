@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Audio Streamer</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    button { padding: 10px 16px; margin: 4px 4px 4px 0; font-size: 15px; }
+    #transcript { background: #fff; border: 1px solid #ccc; padding: 10px; min-height: 150px; line-height: 1.5; }
+    #interim { color: #999; }
+    #log { background: #f4f4f4; padding: 10px; height: 200px; overflow: auto; font-family: monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h2>WebSocket PCM Audio Streamer</h2>
+  <p>Streams 16kHz mono 16-bit PCM to <code>/ws/audio</code>.</p>
+  <button id="mic">Start (microphone)</button>
+  <button id="tab">Start (Teams tab / screen audio)</button>
+  <button id="stop" disabled>Stop</button>
+  <p id="status">Idle</p>
+  <h3>Transcript</h3>
+  <div id="transcript"><span id="final"></span><span id="interim"></span></div>
+  <h3>Log</h3>
+  <div id="log"></div>
+
+<script>
+const SAMPLE_RATE = 16000;
+let ws, audioCtx, stream;
+
+const log = (m) => { const d = document.getElementById("log"); d.textContent += m + "\n"; d.scrollTop = d.scrollHeight; };
+const setStatus = (m) => document.getElementById("status").textContent = m;
+
+// AudioWorklet: converts float32 samples to int16 PCM and posts them in ~100ms chunks.
+const workletCode = `
+class PcmWorklet extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = []; }
+  process(inputs) {
+    const ch = inputs[0][0];
+    if (ch) {
+      for (let i = 0; i < ch.length; i++) {
+        const s = Math.max(-1, Math.min(1, ch[i]));
+        this.buf.push(s < 0 ? s * 0x8000 : s * 0x7fff);
+      }
+      if (this.buf.length >= ${SAMPLE_RATE / 10}) {
+        this.port.postMessage(Int16Array.from(this.buf).buffer);
+        this.buf = [];
+      }
+    }
+    return true;
+  }
+}
+registerProcessor("pcm-worklet", PcmWorklet);`;
+
+async function start(source) {
+  if (source === "mic") {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } else {
+    // Pick the Teams browser tab (tick "Share tab audio") or the whole screen (tick "Share system audio").
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    if (stream.getAudioTracks().length === 0) {
+      stream.getTracks().forEach(t => t.stop());
+      alert("No audio shared. Tick 'Share tab audio' / 'Share system audio' in the picker.");
+      return;
+    }
+  }
+
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws/audio`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => { setStatus("Streaming (" + source + ")"); log("Connected"); };
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.error) { log("Error: " + msg.error); return; }
+    if (msg.is_final) {
+      document.getElementById("final").textContent += msg.text + " ";
+      document.getElementById("interim").textContent = "";
+    } else {
+      document.getElementById("interim").textContent = msg.text; // still being spoken
+    }
+  };
+  ws.onclose = () => { log("Disconnected"); stop(); };
+
+  audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE }); // browser resamples to 16kHz
+  const url = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
+  await audioCtx.audioWorklet.addModule(url);
+  const node = new AudioWorkletNode(audioCtx, "pcm-worklet");
+  node.port.onmessage = (e) => { if (ws.readyState === WebSocket.OPEN) ws.send(e.data); };
+  audioCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
+  // Stop if the user clicks the browser's "Stop sharing" button.
+  stream.getTracks().forEach(t => t.onended = stop);
+
+  document.getElementById("mic").disabled = true;
+  document.getElementById("tab").disabled = true;
+  document.getElementById("stop").disabled = false;
+}
+
+function stop() {
+  if (ws && ws.readyState === WebSocket.OPEN) { ws.send("stop"); ws.close(); }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (audioCtx) audioCtx.close();
+  ws = audioCtx = stream = null;
+  setStatus("Idle");
+  document.getElementById("mic").disabled = false;
+  document.getElementById("tab").disabled = false;
+  document.getElementById("stop").disabled = true;
+}
+
+document.getElementById("mic").onclick = () => start("mic").catch(e => log("Error: " + e.message));
+document.getElementById("tab").onclick = () => start("tab").catch(e => log("Error: " + e.message));
+document.getElementById("stop").onclick = stop;
+</script>
+</body>
+</html>
