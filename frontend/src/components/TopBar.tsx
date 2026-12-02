@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Source } from '../lib/audio'
 import type { Status } from '../lib/useMeeting'
+import { Icon } from './icons'
 
 function useElapsed(startedAt: number | null) {
   const [now, setNow] = useState(() => Date.now())
@@ -14,7 +15,7 @@ function useElapsed(startedAt: number | null) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-const button = 'rounded-full px-3 py-1 text-[13px] font-medium transition active:scale-95 disabled:opacity-30 disabled:pointer-events-none'
+const round = 'flex items-center justify-center rounded-full transition active:scale-95'
 
 export function TopBar({
   status,
@@ -31,29 +32,35 @@ export function TopBar({
   const busy = status !== 'idle'
 
   return (
-    <header className="flex items-center gap-1.5 border-b border-ios-line bg-white/80 px-4 py-1.5 backdrop-blur-xl">
-      <span className={`size-2 rounded-full ${status === 'live' ? 'animate-pulse bg-ios-red' : 'bg-ios-line'}`} />
-      <span className="mr-auto text-[13px] text-ios-gray tabular-nums">
-        {status === 'live' ? elapsed : status === 'connecting' ? 'Connecting…' : 'Not recording'}
-      </span>
+    <header className="flex shrink-0 items-center gap-3 px-1">
+      <div className="flex size-10 items-center justify-center rounded-2xl bg-ink text-white shadow-soft">
+        <Icon name="wave" />
+      </div>
+      <div className="mr-auto leading-tight">
+        <div className="text-xs text-mute">Recruiter Assistant</div>
+        <div className="flex items-center gap-1.5 text-[15px] font-medium tabular-nums">
+          {status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-c" />}
+          {status === 'live' ? `Live · ${elapsed}` : status === 'connecting' ? 'Connecting…' : 'Ready'}
+        </div>
+      </div>
 
       {busy ? (
-        <button className={`${button} bg-ios-red/10 text-ios-red hover:bg-ios-red/15`} onClick={onStop}>
-          Stop
+        <button onClick={onStop} className={`${round} h-10 gap-2 bg-white/80 px-4 text-sm font-medium text-c shadow-soft hover:bg-white`}>
+          <Icon name="stop" className="size-3.5" /> Stop
         </button>
       ) : (
         <>
           <button
-            className={`${button} text-ios-blue hover:bg-ios-blue/10`}
             onClick={() => onStart('mic')}
-            title="Transcribe only your microphone"
+            title="Mic only (transcribe just your microphone)"
+            className={`${round} size-10 bg-white/80 text-ink shadow-soft hover:bg-white`}
           >
-            Mic only
+            <Icon name="mic" />
           </button>
           <button
-            className={`${button} bg-ios-blue text-white hover:bg-ios-blue/90`}
             onClick={() => onStart('meeting')}
             title="Share the Teams tab or screen with audio, plus your mic"
+            className={`${round} h-10 bg-ink px-4 text-sm font-medium text-white shadow-soft hover:bg-ink/85`}
           >
             Start meeting
           </button>

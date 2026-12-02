@@ -11,7 +11,7 @@ export default function App() {
 
   return (
     // One column, full height, capped width so it doesn't stretch on wide screens.
-    <main className="mx-auto flex h-dvh max-w-2xl flex-col bg-white sm:border-x sm:border-ios-line">
+    <main className="mx-auto flex h-dvh max-w-2xl flex-col gap-3 px-3 pt-3 pb-2">
       <TopBar status={m.status} startedAt={m.startedAt} onStart={m.start} onStop={m.stop} />
       <Transcript lines={m.lines} interim={m.interim} />
       <PinnedBar pins={m.pins} onUnpin={m.unpin} />

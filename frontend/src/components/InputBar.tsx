@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PinIcon } from './CardItem'
+import { Icon } from './icons'
 
 export function InputBar({
   onResearch,
@@ -16,39 +16,36 @@ export function InputBar({
   }
 
   return (
+    // Floating dock, like the bottom toolbars in the references
     <form
       onSubmit={(e) => {
         e.preventDefault()
         submit(onResearch)
       }}
-      className="flex items-center gap-2 border-t border-ios-line px-3 py-2"
+      className="flex shrink-0 items-center gap-1.5 rounded-full border border-white/80 bg-white/80 p-1.5 shadow-soft backdrop-blur-xl"
     >
       <button
         type="button"
         onClick={() => submit(onPin)}
         title="Pin as a note"
-        className="flex size-8 shrink-0 items-center justify-center rounded-full text-ios-gray transition hover:bg-ios-fill hover:text-black active:scale-95"
+        className="flex size-10 shrink-0 items-center justify-center rounded-full text-mute transition hover:bg-soft hover:text-ink active:scale-95"
       >
-        <PinIcon />
+        <Icon name="pin" />
       </button>
-      <div className="flex min-w-0 flex-1 items-center rounded-full bg-ios-fill py-1 pr-1 pl-4">
-        <input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Research something, or pin a note"
-          className="min-w-0 flex-1 bg-transparent py-1 text-[15px] outline-none placeholder:text-ios-gray"
-        />
-        <button
-          type="submit"
-          title="Research (Enter)"
-          disabled={!text.trim()}
-          className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ios-blue text-white transition active:scale-95 disabled:bg-ios-line"
-        >
-          <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 19V5M5 12l7-7 7 7" />
-          </svg>
-        </button>
-      </div>
+      <input
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Research something, or pin a note"
+        className="min-w-0 flex-1 bg-transparent px-1 text-[15px] outline-none placeholder:text-mute"
+      />
+      <button
+        type="submit"
+        title="Research (Enter)"
+        disabled={!text.trim()}
+        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition active:scale-95 disabled:bg-soft disabled:text-mute"
+      >
+        <Icon name="send" />
+      </button>
     </form>
   )
 }

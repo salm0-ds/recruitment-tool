@@ -1,30 +1,28 @@
 import type { Pin } from '../lib/types'
+import { Icon } from './icons'
 
 export function PinnedBar({ pins, onUnpin }: { pins: Pin[]; onUnpin: (id: number) => void }) {
   return (
-    <section className="max-h-[25%] shrink-0 overflow-y-auto border-b border-ios-line px-4 py-2">
-      <h2 className="text-[11px] font-semibold tracking-wide text-ios-gray uppercase">Pinned</h2>
-      {pins.length === 0 ? (
-        <p className="mt-0.5 text-[13px] text-ios-gray">Pin cards or notes to keep them here.</p>
-      ) : (
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {pins.map((p) => (
-            <span
-              key={p.id}
-              className="inline-flex animate-card-in items-center gap-0.5 rounded-full bg-ios-fill py-1 pr-1 pl-3 text-[13px]"
-            >
-              {p.text}
-              <button
-                onClick={() => onUnpin(p.id)}
-                title="Unpin"
-                className="flex size-5 items-center justify-center rounded-full text-ios-gray transition hover:bg-black/5 hover:text-black"
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+    <section className="flex max-h-[22%] shrink-0 flex-wrap items-center gap-2 overflow-y-auto px-1">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/80 text-mute shadow-soft" title="Pinned">
+        <Icon name="pin" className="size-3.5" />
+      </span>
+      {pins.length === 0 && <span className="text-[13px] text-mute">Pin cards or notes to keep them here</span>}
+      {pins.map((p) => (
+        <span
+          key={p.id}
+          className="inline-flex animate-card-in items-center gap-1 rounded-full bg-white/80 py-1.5 pr-1.5 pl-3.5 text-[13px] shadow-soft"
+        >
+          {p.text}
+          <button
+            onClick={() => onUnpin(p.id)}
+            title="Unpin"
+            className="flex size-5 items-center justify-center rounded-full text-mute transition hover:bg-ink/5 hover:text-ink"
+          >
+            ×
+          </button>
+        </span>
+      ))}
     </section>
   )
 }
