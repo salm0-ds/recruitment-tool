@@ -20,7 +20,7 @@ export function Transcript({ lines, interim }: { lines: Line[]; interim: Partial
   const empty = lines.length === 0 && !interim.Me && !interim.Client
 
   return (
-    <section className={`flex shrink-0 flex-col rounded-[14px] bg-gradient-to-b from-[#262d3d] to-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_8px_24px_-8px_rgb(29_36_51/0.35)] ${open ? 'h-[22%] min-h-28' : ''}`}>
+    <section className={`flex shrink-0 flex-col rounded-[14px] bg-gradient-to-b from-[#262d3d]/[0.98] to-ink/[0.96] backdrop-blur-xl shadow-[inset_0_1px_0_rgb(255_255_255/0.1),inset_0_0_0_1px_rgb(255_255_255/0.06),0_8px_24px_-8px_rgb(29_36_51/0.35)] ${open ? 'h-[22%] min-h-28' : ''}`}>
       <button onClick={() => setOpen(!open)} className="flex items-center gap-2 px-4 pt-2.5 pb-1.5 text-left">
         <span className="text-sm text-white/50">
           Transcript{lines.length > 0 && <span className="text-white/80">: {lines.length} lines</span>}

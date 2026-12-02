@@ -42,7 +42,7 @@ function ResearchBody({ card }: { card: Card }) {
               href={url}
               target="_blank"
               rel="noopener"
-              className="inline-flex items-center gap-1 rounded-md bg-white/80 px-2 py-1 text-xs text-mute transition hover:text-ink"
+              className="inline-flex items-center gap-1 rounded-full bg-white/80 px-2.5 py-1 text-xs text-mute transition hover:text-ink"
             >
               {hostname(url)} <Icon name="external" className="size-3" />
             </a>
@@ -63,13 +63,13 @@ export function CardItem({ card, onPin }: { card: Card; onPin: (text: string) =>
 
   return (
     <article
-      className={`group animate-card-in rounded-[14px] px-4 pt-2.5 pb-3 shadow-card ${
+      className={`group animate-card-in rounded-3xl border border-white/80 px-4 pt-2.5 pb-3 shadow-card backdrop-blur-xl ${
         // research results get a soft gradient, like the highlighted tiles in the references
-        research && card.result ? 'bg-gradient-to-br from-violet-100/90 via-white/90 to-sky-100/90' : 'bg-white'
+        research && card.result ? 'bg-gradient-to-br from-violet-100/75 via-white/70 to-sky-100/75' : 'bg-white/75'
       }`}
     >
       <div className="flex items-center gap-2">
-        <span className={`flex size-6 items-center justify-center rounded-md ${style.bg} ${style.text} ${searching ? 'animate-pulse' : ''}`}>
+        <span className={`flex size-6 items-center justify-center rounded-full ${style.bg} ${style.text} ${searching ? 'animate-pulse' : ''}`}>
           <Icon name={card.kind} className="size-3.5" />
         </span>
         <span className="text-[13px] text-mute capitalize">{label}</span>
@@ -77,7 +77,7 @@ export function CardItem({ card, onPin }: { card: Card; onPin: (text: string) =>
         <button
           onClick={() => onPin(pinText)}
           title="Pin"
-          className="ml-auto -my-1 flex size-7 items-center justify-center rounded-lg text-mute opacity-50 transition group-hover:bg-white group-hover:opacity-100 hover:text-ink focus:opacity-100"
+          className="ml-auto -my-1 flex size-7 items-center justify-center rounded-full text-mute opacity-50 transition group-hover:bg-white group-hover:opacity-100 hover:text-ink focus:opacity-100"
         >
           <Icon name="pin" className="size-3.5" />
         </button>

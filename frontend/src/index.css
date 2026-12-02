@@ -35,6 +35,12 @@ body {
   background-attachment: fixed;
 }
 
+/* Pinned: a softer, see-through version of the accent */
+@utility accent-soft {
+  @apply bg-gradient-to-br from-orange-300/85 via-pink-400/80 to-fuchsia-400/80 text-white backdrop-blur-xl;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 0 0 1px rgb(255 255 255 / 0.25), 0 8px 24px -10px rgb(236 72 153 / 0.45);
+}
+
 /* The one vivid accent: orange to magenta, with a soft glow */
 @utility accent {
   @apply bg-gradient-to-br from-orange-400 via-pink-500 to-fuchsia-500 text-white shadow-glow;
