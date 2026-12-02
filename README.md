@@ -1,4 +1,4 @@
-# Recruitment Tool
+# Recruiter Meeting Assistant
 
 Live assistant for recruiters: listens to a meeting, transcribes **Me** (your mic) and **Client**
 (the meeting audio) separately, and shows suggestions, concerns and web research as cards.
@@ -8,10 +8,17 @@ frontend/  Vite + React + TypeScript + Tailwind  ->  Cloudflare Workers (static 
 backend/   Python FastAPI WebSocket server       ->  Render
 ```
 
-## Run locally
+Live Demo: https://recruitment-tool.saaim357-a.workers.dev
+
+<img width="300" height="600" alt="image" src="https://github.com/user-attachments/assets/455a5be8-089a-4849-be8b-ef7dca9f3e88" />
+
+
+## How to run locally
+Prerequisites
+- Sign-up to Deepgram and get an api key: https://console.deepgram.com/signup
+- Sign-up to Anthropic and get an api key: https://platform.claude.com/
 
 Backend (terminal 1):
-
 ```bash
 cd backend
 pip install -r requirements.txt
@@ -29,27 +36,3 @@ npm run dev
 ```
 
 Open http://localhost:5173. The frontend talks to `http://localhost:8000` unless `VITE_BACKEND_URL` is set.
-
-## Deploy
-
-### Backend on Render
-
-1. In Render: **New > Blueprint**, pick this repository. It reads `render.yaml`.
-2. Fill in the environment variables when asked:
-   - `DEEPGRAM_API_KEY`, `ANTHROPIC_API_KEY`
-   - `ALLOWED_ORIGINS`: your Cloudflare URL, e.g. `https://recruitment-tool.<your-subdomain>.workers.dev`
-     (only that site may connect; leave empty to allow any).
-3. Note the service URL, e.g. `https://recruitment-tool-backend.onrender.com`.
-
-### Frontend on Cloudflare (Workers)
-
-1. In Cloudflare: **Workers & Pages > Create > Continue with GitHub**, pick this repository.
-2. Settings:
-   - Build command: `npm run build`
-   - Deploy command: `npx wrangler deploy` (reads `frontend/wrangler.jsonc`)
-   - Advanced settings > Path (root directory): `frontend`
-   - Advanced settings > Build variables: `VITE_BACKEND_URL` = your Render URL
-3. Deploy, then put the resulting `https://recruitment-tool.<your-subdomain>.workers.dev` URL into
-   Render's `ALLOWED_ORIGINS` (no trailing slash).
-
-Microphone and screen-share capture need HTTPS, which both Cloudflare and Render provide.
