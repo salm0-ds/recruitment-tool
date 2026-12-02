@@ -22,20 +22,20 @@ function ResearchBody({ card }: { card: Card }) {
   if (!r) return <p className="text-mute">{card.text}</p>
   return (
     <>
-      <p className="text-lg leading-tight font-medium">{r.title}</p>
-      <p className="mt-1 text-ink/80">{r.summary}</p>
+      <p className="text-xl leading-tight font-medium tracking-tight">{r.title}</p>
+      <p className="mt-0.5">{r.summary}</p>
       {r.facts.length > 0 && (
-        <ul className="mt-2 space-y-1">
+        <ul className="mt-1.5 space-y-0.5 text-[17px]">
           {r.facts.map((f, i) => (
-            <li key={i} className="flex gap-2 text-ink/80">
-              <span className="mt-2 size-1 shrink-0 rounded-full bg-r/60" />
+            <li key={i} className="flex gap-2 text-ink/75">
+              <span className="mt-[0.6em] size-1 shrink-0 rounded-full bg-r/60" />
               {f}
             </li>
           ))}
         </ul>
       )}
       {r.sources.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {r.sources.map((url) => (
             <a
               key={url}
@@ -63,26 +63,26 @@ export function CardItem({ card, onPin }: { card: Card; onPin: (text: string) =>
 
   return (
     <article
-      className={`group animate-card-in rounded-3xl border border-white/80 px-4 py-3 shadow-soft ${
+      className={`group animate-card-in rounded-3xl border border-white/80 px-4 pt-2.5 pb-3 shadow-soft ${
         // research results get a soft gradient, like the highlighted tiles in the references
         research && card.result ? 'bg-gradient-to-br from-violet-100/90 via-white/90 to-sky-100/90' : 'bg-white/85'
       }`}
     >
-      <div className="flex items-center gap-2.5">
-        <span className={`flex size-7 items-center justify-center rounded-full ${style.bg} ${style.text} ${searching ? 'animate-pulse' : ''}`}>
-          <Icon name={card.kind} className="size-4" />
+      <div className="flex items-center gap-2">
+        <span className={`flex size-6 items-center justify-center rounded-full ${style.bg} ${style.text} ${searching ? 'animate-pulse' : ''}`}>
+          <Icon name={card.kind} className="size-3.5" />
         </span>
-        <span className="text-sm text-mute capitalize">{label}</span>
+        <span className="text-[13px] text-mute capitalize">{label}</span>
         {card.requested_by === 'recruiter' && <span className="text-xs text-mute/70">· by you</span>}
         <button
           onClick={() => onPin(pinText)}
           title="Pin"
-          className="ml-auto flex size-8 items-center justify-center rounded-full text-mute opacity-50 transition group-hover:bg-white group-hover:opacity-100 hover:text-ink focus:opacity-100"
+          className="ml-auto -my-1 flex size-7 items-center justify-center rounded-full text-mute opacity-50 transition group-hover:bg-white group-hover:opacity-100 hover:text-ink focus:opacity-100"
         >
           <Icon name="pin" className="size-3.5" />
         </button>
       </div>
-      <div className="mt-1.5 text-[15px] leading-snug">{research ? <ResearchBody card={card} /> : <p>{card.text}</p>}</div>
+      <div className="mt-1 text-[19px] leading-snug font-light tracking-[-0.01em] text-ink">{research ? <ResearchBody card={card} /> : <p>{card.text}</p>}</div>
     </article>
   )
 }
