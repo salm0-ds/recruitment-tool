@@ -62,9 +62,11 @@ async function start(source) {
       alert("No audio shared. Tick 'Share tab audio' / 'Share system audio' in the picker.");
       return;
     }
+    log("Meeting audio captured from: " + stream.getVideoTracks()[0]?.label);
     // Teams doesn't play your own voice back to you, so add the mic as well.
     micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   }
+  log("Mic: " + (micStream || stream).getAudioTracks()[0]?.label);
 
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws/audio`);
@@ -83,6 +85,8 @@ async function start(source) {
   ws.onclose = () => { log("Disconnected"); stop(); };
 
   audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE }); // browser resamples to 16kHz
+  await audioCtx.resume(); // browsers can start it paused if the share picker took a while
+  log("Audio engine: " + audioCtx.state);
   const url = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
   await audioCtx.audioWorklet.addModule(url);
   const node = new AudioWorkletNode(audioCtx, "pcm-worklet");
