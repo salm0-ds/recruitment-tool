@@ -15,7 +15,7 @@
   <h2>WebSocket PCM Audio Streamer</h2>
   <p>Streams 16kHz mono 16-bit PCM to <code>/ws/audio</code>.</p>
   <button id="mic">Start (microphone)</button>
-  <button id="tab">Start (Teams tab / screen audio)</button>
+  <button id="tab">Start (Teams meeting + my mic)</button>
   <button id="stop" disabled>Stop</button>
   <p id="status">Idle</p>
   <h3>Transcript</h3>
@@ -25,7 +25,7 @@
 
 <script>
 const SAMPLE_RATE = 16000;
-let ws, audioCtx, stream;
+let ws, audioCtx, stream, micStream;
 
 const log = (m) => { const d = document.getElementById("log"); d.textContent += m + "\n"; d.scrollTop = d.scrollHeight; };
 const setStatus = (m) => document.getElementById("status").textContent = m;
@@ -62,6 +62,8 @@ async function start(source) {
       alert("No audio shared. Tick 'Share tab audio' / 'Share system audio' in the picker.");
       return;
     }
+    // Teams doesn't play your own voice back to you, so add the mic as well.
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   }
 
   const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -86,6 +88,7 @@ async function start(source) {
   const node = new AudioWorkletNode(audioCtx, "pcm-worklet");
   node.port.onmessage = (e) => { if (ws.readyState === WebSocket.OPEN) ws.send(e.data); };
   audioCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
+  if (micStream) audioCtx.createMediaStreamSource(micStream).connect(node); // mixed together
   // Stop if the user clicks the browser's "Stop sharing" button.
   stream.getTracks().forEach(t => t.onended = stop);
 
@@ -97,8 +100,9 @@ async function start(source) {
 function stop() {
   if (ws && ws.readyState === WebSocket.OPEN) { ws.send("stop"); ws.close(); }
   if (stream) stream.getTracks().forEach(t => t.stop());
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
   if (audioCtx) audioCtx.close();
-  ws = audioCtx = stream = null;
+  ws = audioCtx = stream = micStream = null;
   setStatus("Idle");
   document.getElementById("mic").disabled = false;
   document.getElementById("tab").disabled = false;
