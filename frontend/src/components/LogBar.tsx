@@ -9,8 +9,8 @@ export function LogBar({ logs }: { logs: LogEntry[] }) {
     <footer
       onClick={() => setOpen(!open)}
       title={open ? 'Click to collapse' : 'Click to see the full log'}
-      className={`shrink-0 cursor-pointer px-4 text-center text-[11px] ${last?.error ? 'text-c' : 'text-mute/80'} ${
-        open ? 'max-h-32 overflow-y-auto text-left whitespace-pre-wrap' : 'truncate'
+      className={`-mt-1 shrink-0 cursor-pointer px-1 font-mono text-[10px] ${last?.error ? 'text-c' : 'text-zinc-400'} ${
+        open ? 'max-h-32 overflow-y-auto whitespace-pre-wrap' : 'truncate'
       }`}
     >
       {open ? logs.map((l) => l.text).join('\n') : last?.text}

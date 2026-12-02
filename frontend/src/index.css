@@ -1,40 +1,26 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
-/* Soft, frosted light theme */
 @theme {
-  --font-sans: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --color-ink: #1d2433;       /* main text */
-  --color-mute: #8a91a3;      /* secondary text */
-  --color-soft: #eef1f6;      /* page background */
-  --color-q: #22a861;         /* question */
-  --color-f: #3b82f6;         /* fact */
-  --color-c: #ef4444;         /* concern */
-  --color-t: #f59e0b;         /* tip */
-  --color-r: #8b5cf6;         /* research */
-  --shadow-soft: 0 1px 2px rgb(29 36 51 / 0.04), 0 8px 24px -8px rgb(29 36 51 / 0.10);
-  --animate-card-in: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --color-ink: #0f1115;       /* main text, dark surfaces */
+  --color-mute: #6b7280;      /* secondary text */
+  --color-page: #f3f4f6;      /* page background */
+  --color-q: #16a34a;         /* question */
+  --color-f: #2563eb;         /* fact */
+  --color-c: #dc2626;         /* concern */
+  --color-t: #d97706;         /* tip */
+  --color-r: #7c3aed;         /* research */
+  --animate-card-in: card-in 0.25s ease-out;
 
   @keyframes card-in {
-    from { opacity: 0; transform: translateY(10px) scale(0.98); }
+    from { opacity: 0; transform: translateY(6px); }
     to { opacity: 1; transform: none; }
   }
 }
 
 html, body, #root { height: 100%; }
-body {
-  @apply bg-soft text-ink antialiased;
-  /* faint colour washes, like the reference designs */
-  background-image:
-    radial-gradient(40rem 30rem at 15% 0%, rgb(196 181 253 / 0.35), transparent 70%),
-    radial-gradient(36rem 28rem at 100% 30%, rgb(147 197 253 / 0.35), transparent 70%),
-    radial-gradient(34rem 26rem at 30% 100%, rgb(253 186 116 / 0.22), transparent 70%);
-  background-attachment: fixed;
-}
+body { @apply bg-page text-ink antialiased; }
 
-/* Frosted panel */
-@utility glass {
-  @apply rounded-[28px] border border-white/70 bg-white/60 shadow-soft backdrop-blur-xl;
-}
-
-* { scrollbar-width: thin; scrollbar-color: rgb(29 36 51 / 0.12) transparent; }
+* { scrollbar-width: thin; scrollbar-color: rgb(127 127 127 / 0.3) transparent; }
