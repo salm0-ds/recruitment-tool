@@ -1,12 +1,22 @@
 import asyncio
+import json
+import os
 from pathlib import Path
 
+import websockets
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 app = FastAPI()
 
 INDEX_HTML = Path(__file__).parent / "static" / "index.html"
+
+# Our audio is raw 16-bit PCM, 16kHz, mono — tell Deepgram exactly that.
+DEEPGRAM_URL = (
+    "wss://api.deepgram.com/v1/listen"
+    "?model=nova-3&encoding=linear16&sample_rate=16000&channels=1"
+    "&interim_results=true&smart_format=true"
+)
 
 
 @app.get("/")
@@ -16,21 +26,34 @@ async def index():
 
 
 async def consume_audio_stream(audio_queue: asyncio.Queue[bytes], websocket: WebSocket):
-    """Replace this loop with your streaming STT or Realtime/Live AI client."""
-    total_bytes = 0
-    while True:
-        chunk = await audio_queue.get()
-        if chunk == b"__STOP__":
-            break
-        # `chunk` is 16kHz, mono, 16-bit little-endian PCM.
-        # Forward it to your STT/Live session here and send results back
-        # with `websocket.send_json(...)`.
-        total_bytes += len(chunk)
-        seconds = total_bytes / (16000 * 2)
-        try:
-            await websocket.send_json({"received_bytes": total_bytes, "seconds": round(seconds, 1)})
-        except Exception:
-            pass  # client already gone
+    """Forward audio to Deepgram and send transcripts back to the browser."""
+    api_key = os.environ.get("DEEPGRAM_API_KEY")
+    if not api_key:
+        await websocket.send_json({"error": "DEEPGRAM_API_KEY is not set on the server"})
+        return
+
+    async with websockets.connect(
+        DEEPGRAM_URL, additional_headers={"Authorization": f"Token {api_key}"}
+    ) as dg:
+
+        async def send_audio():
+            while True:
+                chunk = await audio_queue.get()
+                if chunk == b"__STOP__":
+                    await dg.send(json.dumps({"type": "CloseStream"}))
+                    return
+                await dg.send(chunk)
+
+        async def receive_transcripts():
+            async for message in dg:
+                data = json.loads(message)
+                if data.get("type") != "Results":
+                    continue
+                text = data["channel"]["alternatives"][0]["transcript"]
+                if text:
+                    await websocket.send_json({"text": text, "is_final": data["is_final"]})
+
+        await asyncio.gather(send_audio(), receive_transcripts())
 
 
 @app.websocket("/ws/audio")
@@ -53,7 +76,10 @@ async def audio_ws(websocket: WebSocket):
         pass
     finally:
         await audio_queue.put(b"__STOP__")
-        await consumer_task
+        try:
+            await consumer_task
+        except Exception as e:
+            print("Deepgram error:", e)
         try:
             await websocket.close()
         except Exception:
