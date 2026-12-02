@@ -12,7 +12,17 @@
     .who { font-weight: bold; }
     .Me .who { color: #1a7f37; }
     .Client .who { color: #0b5cad; }
-    #ai { background: #f0f6ff; border: 1px solid #b6d0f5; padding: 10px; min-height: 60px; line-height: 1.5; }
+    #research-form { display: flex; gap: 6px; margin-bottom: 10px; }
+    #research-input { flex: 1; padding: 8px; font-size: 14px; }
+    .card { border: 1px solid #ccc; border-left: 5px solid #999; border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; line-height: 1.4; }
+    .card .kind { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #555; }
+    .card.question { border-left-color: #1a7f37; }
+    .card.fact { border-left-color: #0b5cad; }
+    .card.concern { border-left-color: #c62828; }
+    .card.tip { border-left-color: #b26a00; }
+    .card.research { border-left-color: #6a3fb5; background: #faf7ff; }
+    .card ul { margin: 6px 0; padding-left: 20px; }
+    .card .sources a { font-size: 12px; margin-right: 8px; word-break: break-all; }
     #log { background: #f4f4f4; padding: 10px; height: 200px; overflow: auto; font-family: monospace; font-size: 13px; }
   </style>
 </head>
@@ -29,8 +39,12 @@
     <div class="line interim Me" id="interim-Me"></div>
     <div class="line interim Client" id="interim-Client"></div>
   </div>
-  <h3>What's happening (Claude)</h3>
-  <div id="ai"></div>
+  <h3>Assistant</h3>
+  <form id="research-form">
+    <input id="research-input" placeholder="Research something, e.g. Acme Corp recent news" autocomplete="off">
+    <button type="submit">Research</button>
+  </form>
+  <div id="cards"></div>
   <h3>Log</h3>
   <div id="log"></div>
 
@@ -79,6 +93,47 @@ function showTranscript(msg) {
   }
 }
 
+// Cards: newest on top. A research card is sent again when its result arrives; replace it in place.
+function showCard(card) {
+  let el = document.getElementById("card-" + card.id);
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "card-" + card.id;
+    document.getElementById("cards").prepend(el);
+  }
+  el.className = "card " + card.kind;
+  el.innerHTML = `<div class="kind"></div><div class="text"></div>`;
+  el.querySelector(".text").textContent = card.text;
+  if (card.kind !== "research") {
+    el.querySelector(".kind").textContent = card.kind;
+    return;
+  }
+  el.querySelector(".kind").textContent = `research (${card.requested_by}) - ${card.status}`;
+  const r = card.result;
+  if (!r) return;
+  el.querySelector(".text").innerHTML = `<b></b><div class="summary"></div><ul></ul><div class="sources"></div>`;
+  el.querySelector("b").textContent = r.title;
+  el.querySelector(".summary").textContent = r.summary;
+  for (const f of r.facts) {
+    const li = document.createElement("li"); li.textContent = f; el.querySelector("ul").appendChild(li);
+  }
+  for (const url of r.sources) {
+    const a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = url;
+    el.querySelector(".sources").appendChild(a);
+  }
+}
+
+document.getElementById("research-form").onsubmit = (e) => {
+  e.preventDefault();
+  const input = document.getElementById("research-input");
+  const text = input.value.trim();
+  if (!text) return;
+  if (!ws || ws.readyState !== WebSocket.OPEN) { log("Start streaming first, then research."); return; }
+  ws.send(JSON.stringify({ research: text }));
+  input.value = "";
+};
+
 async function start(source) {
   if (source === "tab") {
     // Pick the Teams browser tab (tick "Share tab audio") or the whole screen (tick "Share system audio").
@@ -101,8 +156,7 @@ async function start(source) {
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.type === "error") { log("Error: " + msg.error); return; }
-    if (msg.type === "ai_start") { document.getElementById("ai").textContent = ""; return; }
-    if (msg.type === "ai_delta") { document.getElementById("ai").textContent += msg.text; return; }
+    if (msg.type === "card") { showCard(msg.card); return; }
     if (msg.type === "transcript") showTranscript(msg);
   };
   ws.onclose = () => { log("Disconnected"); stop(); };
