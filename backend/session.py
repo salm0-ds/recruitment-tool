@@ -6,6 +6,8 @@ from fastapi import WebSocket
 import assistant
 import research
 
+MAX_CARD_WORDS = 20  # hard limit, enforced even if the model writes more
+
 
 class Session:
     def __init__(self, websocket: WebSocket):
@@ -45,7 +47,7 @@ class Session:
     # --- cards ------------------------------------------------------------
 
     async def add_card(self, kind: str, text: str, **extra) -> dict:
-        card = {"id": len(self.cards) + 1, "kind": kind, "text": text, **extra}
+        card = {"id": len(self.cards) + 1, "kind": kind, "text": research.shorten(text, MAX_CARD_WORDS), **extra}
         self.cards.append(card)
         await self.send({"type": "card", "card": card})
         return card
@@ -75,14 +77,16 @@ class Session:
     # --- research agent ---------------------------------------------------
 
     async def start_research(self, instruction: str, requested_by: str):
-        if any(c["kind"] == "research" and c["text"] == instruction for c in self.cards):
+        if any(c["kind"] == "research" and c.get("instruction") == instruction for c in self.cards):
             return  # already researched
-        card = await self.add_card("research", instruction, status="searching", requested_by=requested_by)
+        card = await self.add_card(
+            "research", instruction, status="searching", requested_by=requested_by, instruction=instruction
+        )
         self._spawn(self._research(card))  # background: never blocks the live loop
 
     async def _research(self, card: dict):
         try:
-            card["result"] = await research.research(card["text"])
+            card["result"] = await research.research(card["instruction"])  # full text, not the shortened card
             card["status"] = "done"
         except Exception as e:
             card["status"] = f"failed: {e}"

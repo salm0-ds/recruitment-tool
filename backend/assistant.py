@@ -20,8 +20,12 @@ Call show_card for:
 Call research when a company, technology, role, salary/market rate or other fact would help the
 recruiter and has not already been researched. Write the instruction so it stands on its own.
 
-Rules: one short sentence per card. Never repeat or rephrase a card already shown. Never start
-research that is already listed. Skip small talk and low-value observations."""
+Rules:
+- Each card is max 15 words, written to be read at a glance mid-conversation. No preamble.
+- At most one card per new line, and only if it is genuinely useful now.
+- Never repeat or rephrase a card already shown. Never start research that is already listed.
+- Research instructions: max 15 words, one specific question.
+- Skip small talk and low-value observations."""
 
 TOOLS = [
     {
@@ -32,7 +36,7 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "kind": {"type": "string", "enum": ["question", "fact", "concern", "tip"]},
-                "text": {"type": "string", "description": "One short sentence"},
+                "text": {"type": "string", "description": "Max 15 words"},
             },
             "required": ["kind", "text"],
             "additionalProperties": False,
@@ -48,7 +52,7 @@ TOOLS = [
             "properties": {
                 "instruction": {
                     "type": "string",
-                    "description": "Self-contained research instruction, e.g. "
+                    "description": "Self-contained, max 15 words, e.g. "
                                    "'Acme Corp (London fintech): size, funding, recent news'",
                 },
             },
@@ -81,7 +85,7 @@ async def run(transcript: list[str], cards: list[dict], on_tool):
     """Ask Haiku what to do; calls on_tool(name, input) as soon as each tool call is complete."""
     async with client.messages.stream(
         model=ASSISTANT_MODEL,
-        max_tokens=2048,
+        max_tokens=1024,
         output_config={"effort": "low"},  # fastest
         system=SYSTEM_PROMPT,
         tools=TOOLS,

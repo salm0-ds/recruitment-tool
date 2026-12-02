@@ -13,9 +13,12 @@ SYSTEM_PROMPT = """You are a research agent supporting a recruiter who is in a l
 You get one research instruction. Research it on the web quickly but properly: prefer recent,
 authoritative sources, cross-check key numbers, and stop as soon as you have a solid answer.
 
-When done, call submit_research exactly once. Keep it short enough to read in a few seconds
-during a conversation: a 1-2 sentence summary and at most 5 concrete facts (numbers, dates,
-names). Include the URLs you relied on."""
+When done, call submit_research exactly once. The recruiter reads it in 5 seconds mid-conversation:
+- title: 2-5 words
+- summary: one sentence, max 20 words, the direct answer
+- facts: max 3, each max 12 words, concrete (numbers, dates, names) - no filler
+- sources: the 1-2 best URLs
+Leave out anything the recruiter can't use right now."""
 
 SUBMIT_TOOL = {
     "name": "submit_research",
@@ -24,10 +27,10 @@ SUBMIT_TOOL = {
     "input_schema": {
         "type": "object",
         "properties": {
-            "title": {"type": "string", "description": "Short title, e.g. 'Acme Corp overview'"},
-            "summary": {"type": "string", "description": "1-2 sentence answer"},
-            "facts": {"type": "array", "items": {"type": "string"}, "description": "Up to 5 key facts"},
-            "sources": {"type": "array", "items": {"type": "string"}, "description": "Source URLs"},
+            "title": {"type": "string", "description": "2-5 words, e.g. 'Acme Corp overview'"},
+            "summary": {"type": "string", "description": "One sentence, max 20 words"},
+            "facts": {"type": "array", "items": {"type": "string"}, "description": "Max 3 facts, each max 12 words"},
+            "sources": {"type": "array", "items": {"type": "string"}, "description": "1-2 best source URLs"},
         },
         "required": ["title", "summary", "facts", "sources"],
         "additionalProperties": False,
@@ -40,7 +43,24 @@ TOOLS = [
     SUBMIT_TOOL,
 ]
 
+# Hard limits, enforced in code even if the model writes more.
+MAX_TITLE_WORDS, MAX_SUMMARY_WORDS, MAX_FACTS, MAX_FACT_WORDS, MAX_SOURCES = 6, 25, 3, 15, 2
+
 client = anthropic.AsyncAnthropic()  # reads ANTHROPIC_API_KEY
+
+
+def shorten(text: str, max_words: int) -> str:
+    words = text.split()
+    return " ".join(words[:max_words]) + ("…" if len(words) > max_words else "")
+
+
+def _tidy(result: dict) -> dict:
+    return {
+        "title": shorten(result.get("title", ""), MAX_TITLE_WORDS),
+        "summary": shorten(result.get("summary", ""), MAX_SUMMARY_WORDS),
+        "facts": [shorten(f, MAX_FACT_WORDS) for f in result.get("facts", [])[:MAX_FACTS]],
+        "sources": result.get("sources", [])[:MAX_SOURCES],
+    }
 
 
 async def _call(messages: list, fast: bool):
@@ -80,7 +100,7 @@ async def research(instruction: str) -> dict:
 
         for block in response.content:
             if block.type == "tool_use" and block.name == "submit_research":
-                return block.input
+                return _tidy(block.input)
 
         if response.stop_reason == "pause_turn":
             messages = messages[:1] + [{"role": "assistant", "content": response.content}]
@@ -91,4 +111,4 @@ async def research(instruction: str) -> dict:
 
     # The model answered in plain text instead of calling submit_research.
     text = "".join(b.text for b in response.content if b.type == "text").strip()
-    return {"title": instruction, "summary": text or "No result.", "facts": [], "sources": []}
+    return _tidy({"title": instruction, "summary": text or "No result."})
