@@ -1,0 +1,16 @@
+# Render Blueprint for the Python backend: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: recruitment-tool-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: DEEPGRAM_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS # your Cloudflare Pages URL, e.g. https://recruitment-tool.pages.dev
+        sync: false

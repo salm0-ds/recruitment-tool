@@ -1,4 +1,4 @@
-"""Web server: serves the page and the /ws/audio WebSocket.
+"""Web server: the /ws/audio WebSocket the frontend (../frontend) connects to.
 
 Browser --(2-channel PCM audio + text commands)--> /ws/audio
   transcription.py  audio -> Deepgram -> labelled lines (Me / Client)
@@ -8,26 +8,30 @@ Browser --(2-channel PCM audio + text commands)--> /ws/audio
 """
 import asyncio
 import json
-from pathlib import Path
+import os
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
 
 from session import Session
 from transcription import transcribe
 
 app = FastAPI()
 
-INDEX_HTML = Path(__file__).parent / "static" / "index.html"
+# Optional: comma-separated frontend URLs allowed to connect, e.g. "https://my-app.pages.dev".
+# Unset = allow any (fine for local development).
+ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 
 
 @app.get("/")
-async def index():
-    return FileResponse(INDEX_HTML)
+async def health():
+    return {"status": "ok"}
 
 
 @app.websocket("/ws/audio")
 async def audio_ws(websocket: WebSocket):
+    if ALLOWED_ORIGINS and websocket.headers.get("origin") not in ALLOWED_ORIGINS:
+        await websocket.close(code=1008)  # policy violation: unknown website
+        return
     await websocket.accept()
     print("Client connected")
     session = Session(websocket)
