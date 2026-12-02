@@ -7,20 +7,28 @@
     body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
     button { padding: 10px 16px; margin: 4px 4px 4px 0; font-size: 15px; }
     #transcript { background: #fff; border: 1px solid #ccc; padding: 10px; min-height: 150px; line-height: 1.5; }
-    #interim { color: #999; }
+    .line { margin: 2px 0; }
+    .interim { color: #999; }
+    .who { font-weight: bold; }
+    .Me .who { color: #1a7f37; }
+    .Client .who { color: #0b5cad; }
     #ai { background: #f0f6ff; border: 1px solid #b6d0f5; padding: 10px; min-height: 60px; line-height: 1.5; }
     #log { background: #f4f4f4; padding: 10px; height: 200px; overflow: auto; font-family: monospace; font-size: 13px; }
   </style>
 </head>
 <body>
   <h2>WebSocket PCM Audio Streamer</h2>
-  <p>Streams 16kHz mono 16-bit PCM to <code>/ws/audio</code>.</p>
-  <button id="mic">Start (microphone)</button>
+  <p>Streams 16kHz 16-bit PCM to <code>/ws/audio</code> as 2 channels: left = my mic (Me), right = meeting audio (Client).</p>
+  <button id="mic">Start (microphone only)</button>
   <button id="tab">Start (Teams meeting + my mic)</button>
   <button id="stop" disabled>Stop</button>
   <p id="status">Idle</p>
   <h3>Transcript</h3>
-  <div id="transcript"><span id="final"></span><span id="interim"></span></div>
+  <div id="transcript">
+    <div id="final"></div>
+    <div class="line interim Me" id="interim-Me"></div>
+    <div class="line interim Client" id="interim-Client"></div>
+  </div>
   <h3>What's happening (Claude)</h3>
   <div id="ai"></div>
   <h3>Log</h3>
@@ -28,48 +36,63 @@
 
 <script>
 const SAMPLE_RATE = 16000;
-let ws, audioCtx, stream, micStream;
+let ws, audioCtx, micStream, meetingStream;
 
 const log = (m) => { const d = document.getElementById("log"); d.textContent += m + "\n"; d.scrollTop = d.scrollHeight; };
 const setStatus = (m) => document.getElementById("status").textContent = m;
 
-// AudioWorklet: converts float32 samples to int16 PCM and posts them in ~100ms chunks.
+// AudioWorklet with 2 inputs: input 0 = mic, input 1 = meeting audio.
+// Outputs interleaved stereo int16 PCM (left = mic, right = meeting) in ~100ms chunks.
 const workletCode = `
+const toInt16 = (s) => { s = Math.max(-1, Math.min(1, s)); return s < 0 ? s * 0x8000 : s * 0x7fff; };
+// Average all channels of an input into one (tab audio is often stereo). Silence if not connected.
+const mono = (input, i) => input.length ? input.reduce((sum, ch) => sum + ch[i], 0) / input.length : 0;
 class PcmWorklet extends AudioWorkletProcessor {
   constructor() { super(); this.buf = []; }
   process(inputs) {
-    const ch = inputs[0][0];
-    if (ch) {
-      for (let i = 0; i < ch.length; i++) {
-        const s = Math.max(-1, Math.min(1, ch[i]));
-        this.buf.push(s < 0 ? s * 0x8000 : s * 0x7fff);
-      }
-      if (this.buf.length >= ${SAMPLE_RATE / 10}) {
-        this.port.postMessage(Int16Array.from(this.buf).buffer);
-        this.buf = [];
-      }
+    const [mic, meeting] = inputs;
+    const frames = (mic[0] || meeting[0] || []).length || 128;
+    for (let i = 0; i < frames; i++) {
+      this.buf.push(toInt16(mono(mic, i)), toInt16(mono(meeting, i)));
+    }
+    if (this.buf.length >= ${SAMPLE_RATE / 10} * 2) {
+      this.port.postMessage(Int16Array.from(this.buf).buffer);
+      this.buf = [];
     }
     return true;
   }
 }
 registerProcessor("pcm-worklet", PcmWorklet);`;
 
-async function start(source) {
-  if (source === "mic") {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+function showTranscript(msg) {
+  const interim = document.getElementById("interim-" + msg.speaker);
+  if (msg.is_final) {
+    const line = document.createElement("div");
+    line.className = "line " + msg.speaker;
+    line.innerHTML = `<span class="who"></span> <span class="text"></span>`;
+    line.querySelector(".who").textContent = msg.speaker + ":";
+    line.querySelector(".text").textContent = msg.text;
+    document.getElementById("final").appendChild(line);
+    interim.textContent = "";
   } else {
+    interim.textContent = msg.speaker + ": " + msg.text; // still being spoken
+  }
+}
+
+async function start(source) {
+  if (source === "tab") {
     // Pick the Teams browser tab (tick "Share tab audio") or the whole screen (tick "Share system audio").
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-    if (stream.getAudioTracks().length === 0) {
-      stream.getTracks().forEach(t => t.stop());
+    meetingStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+    if (meetingStream.getAudioTracks().length === 0) {
+      meetingStream.getTracks().forEach(t => t.stop());
+      meetingStream = null;
       alert("No audio shared. Tick 'Share tab audio' / 'Share system audio' in the picker.");
       return;
     }
-    log("Meeting audio captured from: " + stream.getVideoTracks()[0]?.label);
-    // Teams doesn't play your own voice back to you, so add the mic as well.
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    log("Client audio (right channel) from: " + meetingStream.getVideoTracks()[0]?.label);
   }
-  log("Mic: " + (micStream || stream).getAudioTracks()[0]?.label);
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  log("Me audio (left channel) from mic: " + micStream.getAudioTracks()[0]?.label);
 
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws/audio`);
@@ -80,13 +103,7 @@ async function start(source) {
     if (msg.type === "error") { log("Error: " + msg.error); return; }
     if (msg.type === "ai_start") { document.getElementById("ai").textContent = ""; return; }
     if (msg.type === "ai_delta") { document.getElementById("ai").textContent += msg.text; return; }
-    // msg.type === "transcript"
-    if (msg.is_final) {
-      document.getElementById("final").textContent += msg.text + " ";
-      document.getElementById("interim").textContent = "";
-    } else {
-      document.getElementById("interim").textContent = msg.text; // still being spoken
-    }
+    if (msg.type === "transcript") showTranscript(msg);
   };
   ws.onclose = () => { log("Disconnected"); stop(); };
 
@@ -95,12 +112,15 @@ async function start(source) {
   log("Audio engine: " + audioCtx.state);
   const url = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
   await audioCtx.audioWorklet.addModule(url);
-  const node = new AudioWorkletNode(audioCtx, "pcm-worklet");
+  const node = new AudioWorkletNode(audioCtx, "pcm-worklet", { numberOfInputs: 2 });
   node.port.onmessage = (e) => { if (ws.readyState === WebSocket.OPEN) ws.send(e.data); };
-  audioCtx.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(node);
-  if (micStream) audioCtx.createMediaStreamSource(micStream).connect(node); // mixed together
-  // Stop if the user clicks the browser's "Stop sharing" button.
-  stream.getTracks().forEach(t => t.onended = stop);
+  // Keep the two sources separate: mic -> input 0 (Me), meeting -> input 1 (Client).
+  audioCtx.createMediaStreamSource(micStream).connect(node, 0, 0);
+  if (meetingStream) {
+    audioCtx.createMediaStreamSource(new MediaStream(meetingStream.getAudioTracks())).connect(node, 0, 1);
+    // Stop if the user clicks the browser's "Stop sharing" button.
+    meetingStream.getTracks().forEach(t => t.onended = stop);
+  }
 
   document.getElementById("mic").disabled = true;
   document.getElementById("tab").disabled = true;
@@ -109,10 +129,10 @@ async function start(source) {
 
 function stop() {
   if (ws && ws.readyState === WebSocket.OPEN) { ws.send("stop"); ws.close(); }
-  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (meetingStream) meetingStream.getTracks().forEach(t => t.stop());
   if (micStream) micStream.getTracks().forEach(t => t.stop());
   if (audioCtx) audioCtx.close();
-  ws = audioCtx = stream = micStream = null;
+  ws = audioCtx = micStream = meetingStream = null;
   setStatus("Idle");
   document.getElementById("mic").disabled = false;
   document.getElementById("tab").disabled = false;

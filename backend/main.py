@@ -12,16 +12,20 @@ app = FastAPI()
 
 INDEX_HTML = Path(__file__).parent / "static" / "index.html"
 
-# Our audio is raw 16-bit PCM, 16kHz, mono — tell Deepgram exactly that.
+# Our audio is raw 16-bit PCM, 16kHz, 2 channels (interleaved): channel 0 = my mic, channel 1 = meeting.
+# multichannel=true makes Deepgram transcribe each channel separately and tell us which one spoke.
 DEEPGRAM_URL = (
     "wss://api.deepgram.com/v1/listen"
-    "?model=nova-3&encoding=linear16&sample_rate=16000&channels=1"
+    "?model=nova-3&encoding=linear16&sample_rate=16000&channels=2&multichannel=true"
     "&interim_results=true&smart_format=true"
 )
 
 CLAUDE_MODEL = "claude-haiku-5-5"
+SPEAKERS = {0: "Me", 1: "Client"}  # Deepgram channel index -> label
+
 CLAUDE_PROMPT = (
     "You are listening to a live meeting through a running transcript. "
+    "Lines starting with 'Me:' are the user; lines starting with 'Client:' are the other side of the meeting. "
     "In 2-3 short sentences, explain what is happening in the conversation so far. "
     "Plain text only."
 )
@@ -51,7 +55,7 @@ async def explain_with_claude(transcript: list[str], new_text: asyncio.Event, we
                 max_tokens=1024,
                 output_config={"effort": "low"},  # fastest
                 system=CLAUDE_PROMPT,
-                messages=[{"role": "user", "content": " ".join(transcript)}],
+                messages=[{"role": "user", "content": "\n".join(transcript)}],
             ) as stream:
                 async for text in stream.text_stream:
                     await websocket.send_json({"type": "ai_delta", "text": text})
@@ -66,7 +70,7 @@ async def consume_audio_stream(audio_queue: asyncio.Queue[bytes], websocket: Web
         await websocket.send_json({"type": "error", "error": "DEEPGRAM_API_KEY is not set on the server"})
         return
 
-    transcript: list[str] = []  # finished sentences
+    transcript: list[str] = []  # finished sentences, e.g. "Client: Hello"
     new_text = asyncio.Event()
     claude_task = asyncio.create_task(explain_with_claude(transcript, new_text, websocket))
 
@@ -90,9 +94,12 @@ async def consume_audio_stream(audio_queue: asyncio.Queue[bytes], websocket: Web
                 text = data["channel"]["alternatives"][0]["transcript"]
                 if not text:
                     continue
-                await websocket.send_json({"type": "transcript", "text": text, "is_final": data["is_final"]})
+                speaker = SPEAKERS[data["channel_index"][0]]
+                await websocket.send_json(
+                    {"type": "transcript", "speaker": speaker, "text": text, "is_final": data["is_final"]}
+                )
                 if data["is_final"]:
-                    transcript.append(text)
+                    transcript.append(f"{speaker}: {text}")
                     new_text.set()  # tell Claude straight away
 
         try:
