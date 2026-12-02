@@ -6,7 +6,9 @@ ASSISTANT_MODEL = "claude-haiku-5-5"
 
 SYSTEM_PROMPT = """You are a live assistant for a recruiter during a meeting. You receive the running
 transcript: "Me:" lines are the recruiter, "Client:" lines are the other party (a candidate or a
-hiring client). You also see the cards you have already shown and any research results.
+hiring client). You also see the cards you have already shown, any research results, and points the recruiter
+pinned. Pinned points are what the recruiter cares about most (e.g. requirements to check) - give
+them priority: flag when the conversation confirms, contradicts or misses them.
 
 Your job is to help the recruiter in the moment. After each new line, decide whether anything is
 worth surfacing right now. Most of the time nothing is - then call no tools and reply with nothing.
@@ -65,7 +67,7 @@ TOOLS = [
 client = anthropic.AsyncAnthropic()  # reads ANTHROPIC_API_KEY
 
 
-def build_context(transcript: list[str], cards: list[dict]) -> str:
+def build_context(transcript: list[str], cards: list[dict], pins: list[dict]) -> str:
     shown = []
     for c in cards:
         if c["kind"] == "research":
@@ -76,12 +78,14 @@ def build_context(transcript: list[str], cards: list[dict]) -> str:
             shown.append(f"- [{c['kind']}] {c['text']}")
     return (
         "<transcript>\n" + "\n".join(transcript) + "\n</transcript>\n\n"
+        "<pinned_by_recruiter>\n" + ("\n".join(f"- {p['text']}" for p in pins) or "(none)")
+        + "\n</pinned_by_recruiter>\n\n"
         "<cards_already_shown>\n" + ("\n".join(shown) or "(none)") + "\n</cards_already_shown>\n\n"
         "The newest line is the last line of the transcript. Decide what to do now."
     )
 
 
-async def run(transcript: list[str], cards: list[dict], on_tool):
+async def run(transcript: list[str], cards: list[dict], pins: list[dict], on_tool):
     """Ask Haiku what to do; calls on_tool(name, input) as soon as each tool call is complete."""
     async with client.messages.stream(
         model=ASSISTANT_MODEL,
@@ -89,7 +93,7 @@ async def run(transcript: list[str], cards: list[dict], on_tool):
         output_config={"effort": "low"},  # fastest
         system=SYSTEM_PROMPT,
         tools=TOOLS,
-        messages=[{"role": "user", "content": build_context(transcript, cards)}],
+        messages=[{"role": "user", "content": build_context(transcript, cards, pins)}],
     ) as stream:
         async for event in stream:
             if event.type == "content_block_stop" and event.content_block.type == "tool_use":

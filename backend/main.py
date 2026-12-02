@@ -51,10 +51,14 @@ async def audio_ws(websocket: WebSocket):
             elif msg.get("text") == "stop":
                 break
             elif msg.get("text"):
-                # Text commands from the page, e.g. {"research": "Acme Corp recent news"}
+                # Text commands from the page: {"research": "..."}, {"pin": "..."}, {"unpin": 3}
                 command = json.loads(msg["text"])
                 if command.get("research"):
                     await session.start_research(command["research"], requested_by="recruiter")
+                elif command.get("pin"):
+                    await session.pin(command["pin"])
+                elif command.get("unpin"):
+                    await session.unpin(command["unpin"])
     except WebSocketDisconnect:
         pass
     finally:

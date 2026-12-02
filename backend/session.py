@@ -14,6 +14,7 @@ class Session:
         self.websocket = websocket
         self.transcript: list[str] = []  # finished lines, e.g. "Client: Hello"
         self.cards: list[dict] = []
+        self.pins: list[dict] = []  # points the recruiter pinned, e.g. {"id": 1, "text": "Must have Kubernetes"}
         self.new_text = asyncio.Event()
         self.tasks: set[asyncio.Task] = set()
         self._spawn(self._assistant_loop())
@@ -52,6 +53,18 @@ class Session:
         await self.send({"type": "card", "card": card})
         return card
 
+    # --- pinned points (shown on the page and given to the assistant) -------
+
+    async def pin(self, text: str):
+        text = text.strip()
+        if text and not any(p["text"] == text for p in self.pins):
+            self.pins.append({"id": max([p["id"] for p in self.pins], default=0) + 1, "text": text})
+        await self.send({"type": "pins", "pins": self.pins})
+
+    async def unpin(self, pin_id: int):
+        self.pins = [p for p in self.pins if p["id"] != pin_id]
+        await self.send({"type": "pins", "pins": self.pins})
+
     # --- live assistant (Haiku) -------------------------------------------
 
     async def _assistant_loop(self):
@@ -64,7 +77,7 @@ class Session:
             await self.new_text.wait()
             self.new_text.clear()
             try:
-                await assistant.run(self.transcript, self.cards, self._on_tool)
+                await assistant.run(self.transcript, self.cards, self.pins, self._on_tool)
             except Exception as e:  # e.g. missing ANTHROPIC_API_KEY, rate limit
                 await self.error(f"Assistant: {e}")
 

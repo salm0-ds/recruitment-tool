@@ -2,58 +2,233 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Audio Streamer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recruiter Assistant</title>
   <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
-    button { padding: 10px 16px; margin: 4px 4px 4px 0; font-size: 15px; }
-    #transcript { background: #fff; border: 1px solid #ccc; padding: 10px; min-height: 150px; line-height: 1.5; }
+    :root {
+      --bg: #ffffff; --panel: #f7f7f8; --line: #e6e6e9; --text: #1c1c1e; --muted: #8a8a8e;
+      --accent: #2563eb; --live: #16a34a; --danger: #dc2626;
+      --question: #16a34a; --fact: #2563eb; --concern: #dc2626; --tip: #d97706; --research: #7c3aed;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161618; --panel: #1f1f22; --line: #2e2e33; --text: #ececf0; --muted: #8e8e96;
+        --accent: #60a5fa; --live: #4ade80; --danger: #f87171;
+        --question: #4ade80; --fact: #60a5fa; --concern: #f87171; --tip: #fbbf24; --research: #a78bfa;
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+      font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    button {
+      font: inherit; font-size: 12px; color: var(--text); background: var(--panel);
+      border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer;
+    }
+    button:hover:not(:disabled) { border-color: var(--muted); }
+    button:disabled { opacity: .4; cursor: default; }
+    .label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+    /* Top bar */
+    #top { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+    #dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    #dot.live { background: var(--live); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 50% { opacity: .35; } }
+    #status { font-size: 12px; color: var(--muted); margin-right: auto; font-variant-numeric: tabular-nums; }
+
+    /* Transcript */
+    #transcript { flex: 0 0 25%; overflow-y: auto; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
     .line { margin: 2px 0; }
-    .interim { color: #999; }
-    .who { font-weight: bold; }
-    .Me .who { color: #1a7f37; }
-    .Client .who { color: #0b5cad; }
-    #research-form { display: flex; gap: 6px; margin-bottom: 10px; }
-    #research-input { flex: 1; padding: 8px; font-size: 14px; }
-    .card { border: 1px solid #ccc; border-left: 5px solid #999; border-radius: 4px; padding: 8px 10px; margin-bottom: 8px; line-height: 1.4; }
-    .card .kind { font-size: 11px; font-weight: bold; text-transform: uppercase; color: #555; }
-    .card.question { border-left-color: #1a7f37; }
-    .card.fact { border-left-color: #0b5cad; }
-    .card.concern { border-left-color: #c62828; }
-    .card.tip { border-left-color: #b26a00; }
-    .card.research { border-left-color: #6a3fb5; background: #faf7ff; }
-    .card ul { margin: 6px 0; padding-left: 20px; }
-    .card .sources a { font-size: 12px; margin-right: 8px; word-break: break-all; }
-    #log { background: #f4f4f4; padding: 10px; height: 200px; overflow: auto; font-family: monospace; font-size: 13px; }
+    .line .who { font-weight: 600; margin-right: 4px; }
+    .line.Me { color: var(--muted); }
+    .line.interim { opacity: .5; }
+
+    /* Pinned */
+    #pinned { padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); max-height: 20%; overflow-y: auto; }
+    #pins { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    #pins:empty::after { content: "Pin cards or notes to keep them here"; font-size: 12px; color: var(--muted); }
+    .pin {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 3px 4px 3px 10px;
+      border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
+    }
+    .pin button { border: 0; background: none; padding: 0 4px; color: var(--muted); font-size: 13px; }
+
+    /* Cards */
+    #cards { flex: 1; overflow-y: auto; padding: 8px 12px; }
+    #cards:empty::after { content: "Cards from the assistant will appear here"; display: block; text-align: center; margin-top: 24px; font-size: 12px; color: var(--muted); }
+    .card { position: relative; padding: 6px 30px 6px 10px; margin: 6px 0; border-left: 3px solid var(--muted); }
+    .card .kind { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .card.question { border-color: var(--question); } .card.question .kind { color: var(--question); }
+    .card.fact { border-color: var(--fact); } .card.fact .kind { color: var(--fact); }
+    .card.concern { border-color: var(--concern); } .card.concern .kind { color: var(--concern); }
+    .card.tip { border-color: var(--tip); } .card.tip .kind { color: var(--tip); }
+    .card.research { border-color: var(--research); } .card.research .kind { color: var(--research); }
+    .card .pinbtn { position: absolute; top: 4px; right: 0; border: 0; background: none; opacity: .35; font-size: 13px; }
+    .card:hover .pinbtn { opacity: 1; }
+    .card ul { margin: 4px 0; padding-left: 18px; }
+    .card .sources a { font-size: 11px; color: var(--accent); margin-right: 8px; text-decoration: none; }
+    .card .muted { color: var(--muted); font-size: 12px; }
+
+    /* Input */
+    #input { display: flex; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); }
+    #input input {
+      flex: 1; font: inherit; color: var(--text); background: var(--panel);
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; outline: none;
+    }
+    #input input:focus { border-color: var(--accent); }
+    #input button { font-size: 14px; padding: 4px 12px; }
+
+    /* Log */
+    #log { border-top: 1px solid var(--line); padding: 3px 12px; font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; color: var(--muted); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #log.open { max-height: 120px; overflow-y: auto; white-space: pre-wrap; }
+    #log.error { color: var(--danger); }
   </style>
 </head>
 <body>
-  <h2>WebSocket PCM Audio Streamer</h2>
-  <p>Streams 16kHz 16-bit PCM to <code>/ws/audio</code> as 2 channels: left = my mic (Me), right = meeting audio (Client).</p>
-  <button id="mic">Start (microphone only)</button>
-  <button id="tab">Start (Teams meeting + my mic)</button>
-  <button id="stop" disabled>Stop</button>
-  <p id="status">Idle</p>
-  <h3>Transcript</h3>
+  <div id="top">
+    <span id="dot"></span><span id="status">Idle</span>
+    <button id="mic" title="Transcribe only your microphone">Mic</button>
+    <button id="tab" title="Share the Teams tab/screen with audio, plus your mic">Meeting</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+
   <div id="transcript">
+    <div class="label">Transcript</div>
     <div id="final"></div>
     <div class="line interim Me" id="interim-Me"></div>
     <div class="line interim Client" id="interim-Client"></div>
   </div>
-  <h3>Assistant</h3>
-  <form id="research-form">
-    <input id="research-input" placeholder="Research something, e.g. Acme Corp recent news" autocomplete="off">
-    <button type="submit">Research</button>
-  </form>
+
+  <div id="pinned"><div class="label">📌 Pinned</div><div id="pins"></div></div>
+
   <div id="cards"></div>
-  <h3>Log</h3>
-  <div id="log"></div>
+
+  <form id="input">
+    <input id="text" placeholder="Research something, or pin a note…" autocomplete="off">
+    <button type="submit" title="Research (Enter)">→</button>
+    <button type="button" id="pin-note" title="Pin as a note">📌</button>
+  </form>
+
+  <div id="log" title="Click to expand">Ready</div>
 
 <script>
 const SAMPLE_RATE = 16000;
-let ws, audioCtx, micStream, meetingStream;
+let ws, audioCtx, micStream, meetingStream, timer;
+const $ = (id) => document.getElementById(id);
 
-const log = (m) => { const d = document.getElementById("log"); d.textContent += m + "\n"; d.scrollTop = d.scrollHeight; };
-const setStatus = (m) => document.getElementById("status").textContent = m;
+// --- small helpers ---------------------------------------------------------
+
+const logLines = [];
+function log(m, isError = false) {
+  logLines.push(m);
+  $("log").textContent = $("log").classList.contains("open") ? logLines.join("\n") : m;
+  $("log").classList.toggle("error", isError);
+}
+$("log").onclick = () => {
+  $("log").classList.toggle("open");
+  $("log").textContent = $("log").classList.contains("open") ? logLines.join("\n") : (logLines.at(-1) || "Ready");
+};
+
+// Keep a section scrolled to the newest item, unless the user scrolled up to read.
+function follow(el, change) {
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  change();
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+function send(command) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) { log("Start Mic or Meeting first.", true); return false; }
+  ws.send(JSON.stringify(command));
+  return true;
+}
+
+// --- transcript ------------------------------------------------------------
+
+function showTranscript(msg) {
+  follow($("transcript"), () => {
+    const interim = $("interim-" + msg.speaker);
+    if (!msg.is_final) { interim.innerHTML = `<span class="who">${msg.speaker}</span>`; interim.append(msg.text); return; }
+    const line = document.createElement("div");
+    line.className = "line " + msg.speaker;
+    line.innerHTML = `<span class="who">${msg.speaker}</span>`;
+    line.append(msg.text);
+    $("final").appendChild(line);
+    interim.textContent = "";
+  });
+}
+
+// --- cards (newest at the bottom; research cards update in place) -----------
+
+function cardPinText(card) {
+  return card.result ? `${card.result.title}: ${card.result.summary}` : card.text;
+}
+
+function showCard(card) {
+  follow($("cards"), () => {
+    let el = $("card-" + card.id);
+    if (!el) { el = document.createElement("div"); el.id = "card-" + card.id; $("cards").appendChild(el); }
+    el.className = "card " + card.kind;
+    el.innerHTML = `<div class="kind"></div><div class="body"></div><button class="pinbtn" title="Pin">📌</button>`;
+    el.querySelector(".pinbtn").onclick = () => send({ pin: cardPinText(card) });
+    const body = el.querySelector(".body");
+
+    if (card.kind !== "research") {
+      el.querySelector(".kind").textContent = card.kind;
+      body.textContent = card.text;
+      return;
+    }
+    const r = card.result;
+    el.querySelector(".kind").textContent = "research" + (card.status === "done" ? "" : " · " + card.status);
+    if (!r) { body.innerHTML = `<span class="muted"></span>`; body.firstChild.textContent = card.text; return; }
+    body.innerHTML = `<b></b> <span class="summary"></span><ul></ul><div class="sources"></div>`;
+    body.querySelector("b").textContent = r.title;
+    body.querySelector(".summary").textContent = r.summary;
+    for (const f of r.facts) { const li = document.createElement("li"); li.textContent = f; body.querySelector("ul").appendChild(li); }
+    if (!r.facts.length) body.querySelector("ul").remove();
+    for (const url of r.sources) {
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      try { a.textContent = new URL(url).hostname.replace(/^www\./, ""); } catch { a.textContent = url; }
+      body.querySelector(".sources").appendChild(a);
+    }
+  });
+}
+
+// --- pinned ----------------------------------------------------------------
+
+function showPins(pins) {
+  follow($("cards"), () => renderPins(pins)); // the strip can grow; keep the newest card in view
+}
+
+function renderPins(pins) {
+  $("pins").innerHTML = "";
+  for (const p of pins) {
+    const chip = document.createElement("span");
+    chip.className = "pin";
+    chip.append(p.text);
+    const x = document.createElement("button");
+    x.textContent = "×"; x.title = "Unpin";
+    x.onclick = () => send({ unpin: p.id });
+    chip.appendChild(x);
+    $("pins").appendChild(chip);
+  }
+}
+
+// --- input -----------------------------------------------------------------
+
+$("input").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (text && send({ research: text })) $("text").value = "";
+};
+$("pin-note").onclick = () => {
+  const text = $("text").value.trim();
+  if (text && send({ pin: text })) $("text").value = "";
+};
+
+// --- audio capture ---------------------------------------------------------
 
 // AudioWorklet with 2 inputs: input 0 = mic, input 1 = meeting audio.
 // Outputs interleaved stereo int16 PCM (left = mic, right = meeting) in ~100ms chunks.
@@ -78,62 +253,19 @@ class PcmWorklet extends AudioWorkletProcessor {
 }
 registerProcessor("pcm-worklet", PcmWorklet);`;
 
-function showTranscript(msg) {
-  const interim = document.getElementById("interim-" + msg.speaker);
-  if (msg.is_final) {
-    const line = document.createElement("div");
-    line.className = "line " + msg.speaker;
-    line.innerHTML = `<span class="who"></span> <span class="text"></span>`;
-    line.querySelector(".who").textContent = msg.speaker + ":";
-    line.querySelector(".text").textContent = msg.text;
-    document.getElementById("final").appendChild(line);
-    interim.textContent = "";
-  } else {
-    interim.textContent = msg.speaker + ": " + msg.text; // still being spoken
-  }
+function setLive(live) {
+  $("dot").classList.toggle("live", live);
+  $("mic").disabled = $("tab").disabled = live;
+  $("stop").disabled = !live;
+  clearInterval(timer);
+  if (!live) { $("status").textContent = "Idle"; return; }
+  const started = Date.now();
+  const tick = () => {
+    const s = Math.floor((Date.now() - started) / 1000);
+    $("status").textContent = `Live ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  tick(); timer = setInterval(tick, 1000);
 }
-
-// Cards: newest on top. A research card is sent again when its result arrives; replace it in place.
-function showCard(card) {
-  let el = document.getElementById("card-" + card.id);
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "card-" + card.id;
-    document.getElementById("cards").prepend(el);
-  }
-  el.className = "card " + card.kind;
-  el.innerHTML = `<div class="kind"></div><div class="text"></div>`;
-  el.querySelector(".text").textContent = card.text;
-  if (card.kind !== "research") {
-    el.querySelector(".kind").textContent = card.kind;
-    return;
-  }
-  el.querySelector(".kind").textContent = `research (${card.requested_by}) - ${card.status}`;
-  const r = card.result;
-  if (!r) return;
-  el.querySelector(".text").innerHTML = `<b></b><div class="summary"></div><ul></ul><div class="sources"></div>`;
-  el.querySelector("b").textContent = r.title;
-  el.querySelector(".summary").textContent = r.summary;
-  for (const f of r.facts) {
-    const li = document.createElement("li"); li.textContent = f; el.querySelector("ul").appendChild(li);
-  }
-  for (const url of r.sources) {
-    const a = document.createElement("a");
-    a.href = url; a.target = "_blank"; a.rel = "noopener";
-    try { a.textContent = new URL(url).hostname.replace(/^www\./, ""); } catch { a.textContent = url; }
-    el.querySelector(".sources").appendChild(a);
-  }
-}
-
-document.getElementById("research-form").onsubmit = (e) => {
-  e.preventDefault();
-  const input = document.getElementById("research-input");
-  const text = input.value.trim();
-  if (!text) return;
-  if (!ws || ws.readyState !== WebSocket.OPEN) { log("Start streaming first, then research."); return; }
-  ws.send(JSON.stringify({ research: text }));
-  input.value = "";
-};
 
 async function start(source) {
   if (source === "tab") {
@@ -145,26 +277,26 @@ async function start(source) {
       alert("No audio shared. Tick 'Share tab audio' / 'Share system audio' in the picker.");
       return;
     }
-    log("Client audio (right channel) from: " + meetingStream.getVideoTracks()[0]?.label);
+    log("Client audio from: " + meetingStream.getVideoTracks()[0]?.label);
   }
   micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  log("Me audio (left channel) from mic: " + micStream.getAudioTracks()[0]?.label);
+  log("Me audio from mic: " + micStream.getAudioTracks()[0]?.label);
 
   const proto = location.protocol === "https:" ? "wss" : "ws";
   ws = new WebSocket(`${proto}://${location.host}/ws/audio`);
   ws.binaryType = "arraybuffer";
-  ws.onopen = () => { setStatus("Streaming (" + source + ")"); log("Connected"); };
+  ws.onopen = () => { setLive(true); log("Connected"); };
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
-    if (msg.type === "error") { log("Error: " + msg.error); return; }
-    if (msg.type === "card") { showCard(msg.card); return; }
-    if (msg.type === "transcript") showTranscript(msg);
+    if (msg.type === "error") log("Error: " + msg.error, true);
+    else if (msg.type === "transcript") showTranscript(msg);
+    else if (msg.type === "card") showCard(msg.card);
+    else if (msg.type === "pins") showPins(msg.pins);
   };
   ws.onclose = () => { log("Disconnected"); stop(); };
 
   audioCtx = new AudioContext({ sampleRate: SAMPLE_RATE }); // browser resamples to 16kHz
   await audioCtx.resume(); // browsers can start it paused if the share picker took a while
-  log("Audio engine: " + audioCtx.state);
   const url = URL.createObjectURL(new Blob([workletCode], { type: "application/javascript" }));
   await audioCtx.audioWorklet.addModule(url);
   const node = new AudioWorkletNode(audioCtx, "pcm-worklet", { numberOfInputs: 2 });
@@ -176,10 +308,6 @@ async function start(source) {
     // Stop if the user clicks the browser's "Stop sharing" button.
     meetingStream.getTracks().forEach(t => t.onended = stop);
   }
-
-  document.getElementById("mic").disabled = true;
-  document.getElementById("tab").disabled = true;
-  document.getElementById("stop").disabled = false;
 }
 
 function stop() {
@@ -188,15 +316,12 @@ function stop() {
   if (micStream) micStream.getTracks().forEach(t => t.stop());
   if (audioCtx) audioCtx.close();
   ws = audioCtx = micStream = meetingStream = null;
-  setStatus("Idle");
-  document.getElementById("mic").disabled = false;
-  document.getElementById("tab").disabled = false;
-  document.getElementById("stop").disabled = true;
+  setLive(false);
 }
 
-document.getElementById("mic").onclick = () => start("mic").catch(e => log("Error: " + e.message));
-document.getElementById("tab").onclick = () => start("tab").catch(e => log("Error: " + e.message));
-document.getElementById("stop").onclick = stop;
+$("mic").onclick = () => start("mic").catch(e => log("Error: " + e.message, true));
+$("tab").onclick = () => start("tab").catch(e => log("Error: " + e.message, true));
+$("stop").onclick = stop;
 </script>
 </body>
 </html>
