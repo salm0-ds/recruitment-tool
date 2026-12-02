@@ -1,17 +1,18 @@
 """Research agent: takes one search instruction, researches the web, returns a JSON-ready dict.
 
-Uses Claude Opus 5.5 (best quality) in fast mode (up to 2.5x faster output) with
-Anthropic's server-side web search and web fetch tools.
+Uses Claude Sonnet 5.5 (strong quality at a fraction of Opus's price) with Anthropic's
+server-side web search and web fetch tools. Reading is capped to keep input tokens low.
 """
 from datetime import date
 
 import anthropic
 
-RESEARCH_MODEL = "claude-opus-5-5"
+RESEARCH_MODEL = "claude-sonnet-5-5"
 
 SYSTEM_PROMPT = """You are a research agent supporting a recruiter who is in a live meeting right now.
 You get one research instruction. Research it on the web quickly but properly: prefer recent,
 authoritative sources, cross-check key numbers, and stop as soon as you have a solid answer.
+Search results are usually enough: only fetch a page when the results don't answer the question.
 
 When done, call submit_research exactly once. The recruiter reads it in 5 seconds mid-conversation:
 - title: 2-5 words
@@ -38,8 +39,9 @@ SUBMIT_TOOL = {
 }
 
 TOOLS = [
-    {"type": "web_search_20260209", "name": "web_search", "max_uses": 5},
-    {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 3},
+    {"type": "web_search_20260209", "name": "web_search", "max_uses": 3},
+    # Fetched pages are the biggest token cost: at most 1 page, trimmed.
+    {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": 1, "max_content_tokens": 8000},
     SUBMIT_TOOL,
 ]
 
@@ -63,11 +65,8 @@ def _tidy(result: dict) -> dict:
     }
 
 
-async def _call(messages: list, fast: bool):
-    extra = {"speed": "fast"} if fast else {}
-    # Fast attempt: no SDK retries, so a rate limit falls back to standard speed immediately.
-    api = client.with_options(max_retries=0) if fast else client
-    async with api.beta.messages.stream(
+async def _call(messages: list):
+    async with client.beta.messages.stream(
         model=RESEARCH_MODEL,
         max_tokens=16000,
         system=SYSTEM_PROMPT,
@@ -77,7 +76,6 @@ async def _call(messages: list, fast: bool):
         # If a safety classifier declines, the API retries on a suitable fallback model.
         betas=["server-side-fallback-2026-07-01"],
         fallbacks="default",
-        **extra,
     ) as stream:
         return await stream.get_final_message()
 
@@ -88,15 +86,8 @@ async def research(instruction: str) -> dict:
         "role": "user",
         "content": f"Today's date: {date.today().isoformat()}\n\nResearch instruction: {instruction}",
     }]
-    fast = True
     for _ in range(5):  # a few continuations at most (server tools can pause long turns)
-        try:
-            response = await _call(messages, fast)
-        except (anthropic.RateLimitError, anthropic.BadRequestError):
-            if not fast:
-                raise
-            fast = False  # fast mode unavailable or rate-limited: use standard speed
-            response = await _call(messages, fast)
+        response = await _call(messages)
 
         for block in response.content:
             if block.type == "tool_use" and block.name == "submit_research":
