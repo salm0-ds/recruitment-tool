@@ -8,6 +8,7 @@
     button { padding: 10px 16px; margin: 4px 4px 4px 0; font-size: 15px; }
     #transcript { background: #fff; border: 1px solid #ccc; padding: 10px; min-height: 150px; line-height: 1.5; }
     #interim { color: #999; }
+    #ai { background: #f0f6ff; border: 1px solid #b6d0f5; padding: 10px; min-height: 60px; line-height: 1.5; }
     #log { background: #f4f4f4; padding: 10px; height: 200px; overflow: auto; font-family: monospace; font-size: 13px; }
   </style>
 </head>
@@ -20,6 +21,8 @@
   <p id="status">Idle</p>
   <h3>Transcript</h3>
   <div id="transcript"><span id="final"></span><span id="interim"></span></div>
+  <h3>What's happening (Claude)</h3>
+  <div id="ai"></div>
   <h3>Log</h3>
   <div id="log"></div>
 
@@ -74,7 +77,10 @@ async function start(source) {
   ws.onopen = () => { setStatus("Streaming (" + source + ")"); log("Connected"); };
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
-    if (msg.error) { log("Error: " + msg.error); return; }
+    if (msg.type === "error") { log("Error: " + msg.error); return; }
+    if (msg.type === "ai_start") { document.getElementById("ai").textContent = ""; return; }
+    if (msg.type === "ai_delta") { document.getElementById("ai").textContent += msg.text; return; }
+    // msg.type === "transcript"
     if (msg.is_final) {
       document.getElementById("final").textContent += msg.text + " ";
       document.getElementById("interim").textContent = "";
