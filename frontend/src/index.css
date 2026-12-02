@@ -7,13 +7,14 @@
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --color-ink: #1d2433;       /* main text */
   --color-mute: #8a91a3;      /* secondary text */
-  --color-soft: #eef1f6;      /* page background */
+  --color-soft: #e8ecf2;      /* page background */
   --color-q: #22a861;         /* question */
   --color-f: #3b82f6;         /* fact */
   --color-c: #ef4444;         /* concern */
   --color-t: #f59e0b;         /* tip */
   --color-r: #8b5cf6;         /* research */
   --shadow-soft: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(29 36 51 / 0.04), 0 8px 24px -8px rgb(29 36 51 / 0.10);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 1px 2px rgb(29 36 51 / 0.08), 0 6px 16px -6px rgb(29 36 51 / 0.20);
   --shadow-glow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 10px 28px -8px rgb(236 72 153 / 0.55);
   --animate-card-in: card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 
