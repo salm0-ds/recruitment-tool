@@ -12,5 +12,5 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
-      - key: ALLOWED_ORIGINS # your Cloudflare Pages URL, e.g. https://recruitment-tool.pages.dev
+      - key: ALLOWED_ORIGINS # your Cloudflare URL, e.g. https://recruitment-tool.<subdomain>.workers.dev
         sync: false

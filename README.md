@@ -4,7 +4,7 @@ Live assistant for recruiters: listens to a meeting, transcribes **Me** (your mi
 (the meeting audio) separately, and shows suggestions, concerns and web research as cards.
 
 ```
-frontend/  Vite + React + TypeScript + Tailwind  ->  Cloudflare Pages
+frontend/  Vite + React + TypeScript + Tailwind  ->  Cloudflare Workers (static assets)
 backend/   Python FastAPI WebSocket server       ->  Render
 ```
 
@@ -37,18 +37,19 @@ Open http://localhost:5173. The frontend talks to `http://localhost:8000` unless
 1. In Render: **New > Blueprint**, pick this repository. It reads `render.yaml`.
 2. Fill in the environment variables when asked:
    - `DEEPGRAM_API_KEY`, `ANTHROPIC_API_KEY`
-   - `ALLOWED_ORIGINS`: your Cloudflare URL, e.g. `https://recruitment-tool.pages.dev`
+   - `ALLOWED_ORIGINS`: your Cloudflare URL, e.g. `https://recruitment-tool.<your-subdomain>.workers.dev`
      (only that site may connect; leave empty to allow any).
 3. Note the service URL, e.g. `https://recruitment-tool-backend.onrender.com`.
 
-### Frontend on Cloudflare Pages
+### Frontend on Cloudflare (Workers)
 
-1. In Cloudflare: **Workers & Pages > Create > Pages > Connect to Git**, pick this repository.
-2. Build settings:
-   - Root directory: `frontend`
+1. In Cloudflare: **Workers & Pages > Create > Continue with GitHub**, pick this repository.
+2. Settings:
    - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Environment variable: `VITE_BACKEND_URL` = your Render URL
-3. Deploy, then put the resulting `*.pages.dev` URL into Render's `ALLOWED_ORIGINS`.
+   - Deploy command: `npx wrangler deploy` (reads `frontend/wrangler.jsonc`)
+   - Advanced settings > Path (root directory): `frontend`
+   - Advanced settings > Build variables: `VITE_BACKEND_URL` = your Render URL
+3. Deploy, then put the resulting `https://recruitment-tool.<your-subdomain>.workers.dev` URL into
+   Render's `ALLOWED_ORIGINS` (no trailing slash).
 
-Microphone and screen-share capture need HTTPS, which both Cloudflare Pages and Render provide.
+Microphone and screen-share capture need HTTPS, which both Cloudflare and Render provide.
