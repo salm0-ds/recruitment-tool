@@ -42,7 +42,7 @@ export function InputBar({
         type="submit"
         title="Research (Enter)"
         disabled={!text.trim()}
-        className="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-white transition active:scale-95 disabled:bg-soft disabled:text-mute"
+        className="flex size-10 shrink-0 items-center justify-center accent rounded-full transition active:scale-95 disabled:bg-none disabled:bg-soft disabled:text-mute disabled:shadow-none"
       >
         <Icon name="send" />
       </button>

@@ -60,7 +60,7 @@ export function TopBar({
           <button
             onClick={() => onStart('meeting')}
             title="Share the Teams tab or screen with audio, plus your mic"
-            className={`${round} h-10 bg-ink px-4 text-sm font-medium text-white shadow-soft hover:bg-ink/85`}
+            className={`${round} accent h-10 px-4 text-sm font-medium hover:brightness-105`}
           >
             Start meeting
           </button>
