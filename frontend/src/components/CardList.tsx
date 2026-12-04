@@ -7,6 +7,7 @@ export function CardList({ cards, onPin }: { cards: Card[]; onPin: (text: string
 
   return (
     <section
+      data-tour="cards"
       ref={ref}
       onScroll={onScroll}
       // soft fade where cards scroll under the top edge

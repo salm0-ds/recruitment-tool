@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Source } from '../lib/audio'
 import type { Status } from '../lib/useMeeting'
+import { startTour } from '../lib/tour'
 import { Icon } from './icons'
 
 function useElapsed(startedAt: number | null) {
@@ -49,7 +50,7 @@ export function TopBar({
           <Icon name="stop" className="size-3.5" /> Stop
         </button>
       ) : (
-        <>
+        <div data-tour="start" className="flex items-center gap-3">
           <button
             onClick={() => onStart('mic')}
             title="Mic only (transcribe just your microphone)"
@@ -64,8 +65,16 @@ export function TopBar({
           >
             Start meeting
           </button>
-        </>
+        </div>
       )}
+      <button
+        data-tour="help"
+        onClick={startTour}
+        title="Show the tour again"
+        className={`${round} size-8 bg-white/80 text-sm font-medium text-mute shadow-soft hover:bg-white hover:text-ink`}
+      >
+        ?
+      </button>
     </header>
   )
 }

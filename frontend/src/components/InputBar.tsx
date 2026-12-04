@@ -18,6 +18,7 @@ export function InputBar({
   return (
     // Floating dock, like the bottom toolbars in the references
     <form
+      data-tour="input"
       onSubmit={(e) => {
         e.preventDefault()
         submit(onResearch)

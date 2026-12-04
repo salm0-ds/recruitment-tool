@@ -4,7 +4,7 @@ import { Icon } from './icons'
 // The vivid hero panel, with frosted chips on top.
 export function PinnedBar({ pins, onUnpin }: { pins: Pin[]; onUnpin: (id: number) => void }) {
   return (
-    <section className="accent-soft flex max-h-[22%] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto rounded-[14px] p-2">
+    <section data-tour="pinned" className="accent-soft flex max-h-[22%] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto rounded-[14px] p-2">
       <span className="flex h-7 shrink-0 items-center gap-1.5 px-2 text-sm font-medium [text-shadow:0_1px_2px_rgb(157_23_77/0.3)]" title="Pinned">
         <Icon name="pin" className="size-3.5" /> Pinned
       </span>
