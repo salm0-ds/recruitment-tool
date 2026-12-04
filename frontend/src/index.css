@@ -52,3 +52,21 @@ body {
 }
 
 * { scrollbar-width: thin; scrollbar-color: rgb(29 36 51 / 0.12) transparent; }
+
+/* Onboarding tour (driver.js) */
+.driver-popover.tour-popover {
+  max-width: 360px;
+}
+.tour-list {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+ul.tour-list {
+  list-style: disc;
+}
+ol.tour-list {
+  list-style: decimal;
+}
+.tour-list li {
+  margin: 4px 0;
+}

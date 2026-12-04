@@ -37,7 +37,7 @@ export function TopBar({
       <div className="flex size-10 items-center justify-center rounded-2xl bg-ink text-white shadow-soft">
         <Icon name="wave" />
       </div>
-      <div className="mr-auto leading-tight">
+      <div data-tour="status" className="mr-auto leading-tight">
         <div className="text-xs text-mute">Recruiter Assistant</div>
         <div className="flex items-center gap-1.5 text-[15px] font-medium tabular-nums">
           {status === 'live' && <span className="size-1.5 animate-pulse rounded-full bg-c" />}
